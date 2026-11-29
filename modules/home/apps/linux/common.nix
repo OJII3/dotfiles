@@ -26,7 +26,7 @@ in
       unityhub
       vlc
       # voicevox
-      pkgs-stable.blender
+      pkgs.blender
       pkgs-stable.parsec-bin
     ];
 
