@@ -27,6 +27,8 @@ in
       secrets.onshape_access_key = { };
       secrets.onshape_secret_key = { };
       secrets.usage_token = { };
+      secrets.langfuse_public_key = { };
+      secrets.langfuse_secret_key = { };
       secrets.kopia_repository_password = lib.mkIf config.dot.home.kopia.enable {
         sopsFile = ../../assets/secrets/kopia.yaml;
         format = "yaml";
