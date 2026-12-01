@@ -2,7 +2,10 @@
   "$schema": "https://opencode.ai/config.json",
   "autoupdate": false,
   "lsp": true,
-  "plugins": ["./pstack/opencode"],
+  "plugins": [
+    "./pstack/opencode",
+    "@langfuse/opencode-observability-plugin@0.7.0",
+  ],
   "agents": {
     "explore": {
       "model": "mistral/deepseek-v4-1-flash-1017",
