@@ -28,7 +28,7 @@ description: home-manager 管理環境で新しいスキルを追加するため
 dotfiles リポジトリ内にスキルディレクトリを作成します：
 
 ```bash
-mkdir -p ~/src/github.com/ojii3/dotfiles/modules/home/ai/skills/<skill-name>
+mkdir -p ~/src/github.com/OJII3/dotfiles/modules/home/ai/skills/<skill-name>
 ```
 
 ### 3. SKILL.md の作成
@@ -47,7 +47,7 @@ description: <スキルの説明>
 ### 4. Git に追加
 
 ```bash
-cd ~/src/github.com/ojii3/dotfiles
+cd ~/src/github.com/OJII3/dotfiles
 git add modules/home/ai/skills/<skill-name>
 ```
 
@@ -56,7 +56,7 @@ git add modules/home/ai/skills/<skill-name>
 ホスト名を取得して home-manager switch を実行します：
 
 ```bash
-cd ~/src/github.com/ojii3/dotfiles
+cd ~/src/github.com/OJII3/dotfiles
 home-manager switch --flake .#ojii3@$(hostname)
 ```
 
@@ -82,12 +82,12 @@ ls -la ~/.codex/skills/<skill-name>
 
 ```bash
 # 1. ディレクトリ作成
-mkdir -p ~/src/github.com/ojii3/dotfiles/modules/home/ai/skills/code-review
+mkdir -p ~/src/github.com/OJII3/dotfiles/modules/home/ai/skills/code-review
 
 # 2. SKILL.md を作成 (Write ツールを使用)
 
 # 3. Git に追加
-cd ~/src/github.com/ojii3/dotfiles
+cd ~/src/github.com/OJII3/dotfiles
 git add modules/home/ai/skills/code-review
 
 # 4. home-manager switch
