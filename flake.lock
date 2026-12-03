@@ -894,11 +894,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1796228076,
-        "narHash": "sha256-VmjLkxjpC5WDZUTiiKrlcMi6GQfKtS0uhcdm311QVrY=",
+        "lastModified": 1796327501,
+        "narHash": "sha256-Y+AHOlPpYMrRasbjLRpqPgTAK1LK9bT+8cM0ckwn8e8=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "d029fc76ac85d2ac50c66975edbc2bda5a76f36c",
+        "rev": "6f83a1d5ebd8c740aeb2d2e00846de73f1d6736f",
         "type": "github"
       },
       "original": {
