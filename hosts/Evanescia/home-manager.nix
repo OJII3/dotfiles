@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ ... }:
 {
   imports = [
     ../../modules/home
@@ -73,10 +73,6 @@
     network.enable = true;
     obsidian.enable = true;
   };
-
-  home.packages = with pkgs; [
-    rquickshare
-  ];
 
   # snap 版 Bambu Studio は GTK の ibus IM モジュールを読み込むが、snap の
   # AppArmor ポリシーが fcitx5 の提供する org.freedesktop.IBus への
