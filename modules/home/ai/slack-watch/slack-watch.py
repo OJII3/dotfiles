@@ -59,6 +59,26 @@ MAX_ITEMS = 2
 KEEP_REPORTED = 500
 MAX_PENDING = 300
 MAX_PROMPT_CHARS = 260
+REACTION_WINDOW = 7 * 86400
+MAX_REACTION_WATCH = 120
+REACTION_EXCERPT_CHARS = 60
+REACTION_USER = "リアクション"
+REACTION_GLYPHS = {
+    "white_check_mark": "✅",
+    "heavy_check_mark": "✔️",
+    "eyes": "👀",
+    "thumbsup": "👍",
+    "+1": "👍",
+    "pray": "🙏",
+    "ok_hand": "👌",
+    "raising_hand": "🙋",
+    "tada": "🎉",
+    "bow": "🙇",
+    "muscle": "💪",
+    "point_up": "☝️",
+    "memo": "📝",
+    "warning": "⚠️",
+}
 
 SYSTEM_PROMPT = """あなたは研究室Slackの監視役。新着メッセージを読み、持ち主に知らせる価値があるものだけを最大2件選び、日本語で自分の言葉に直して報告する。
 
@@ -73,7 +93,8 @@ SYSTEM_PROMPT = """あなたは研究室Slackの監視役。新着メッセー�
 - 原文の文をそのまま写さない。要点を自分の文で書き直す。固有の言い回しを持ち込まない。
 - 日時・人名・教室名・数値・締切は正確に残す。
 - 推測で補わない。書かれていない意図を足さない。
-- 重要度が低いと判断したら items を空配列にしてよい。無理に埋めない。"""
+- 重要度が低いと判断したら items を空配列にしてよい。無理に埋めない。
+- `[リアクション: ...]` は投稿の後に付いた反応。依頼には ✅ や 👀 で返事が来ることがあり、自分の投稿へのリアクションは「対応済み・確認済み」を意味するので、相手の返事を待っているときは重要。"""
 
 
 def log(message: str) -> None:
@@ -275,6 +296,126 @@ def remember_users(names: dict[str, str], ids: set[str]) -> dict[str, str]:
     return names
 
 
+def reaction_sort_key(reaction: dict) -> tuple[int, str]:
+    return (-int(reaction.get("count") or 0), str(reaction.get("name") or ""))
+
+
+def reaction_label(name: str) -> str:
+    return REACTION_GLYPHS.get(name, f":{name}:")
+
+
+def reaction_summary(reactions: list[dict]) -> str:
+    parts = []
+    for reaction in sorted(reactions, key=reaction_sort_key):
+        name = str(reaction.get("name") or "")
+        if name:
+            parts.append(f"{reaction_label(name)}{int(reaction.get('count') or 0)}")
+    return " ".join(parts)
+
+
+def reaction_detail(reactions: list[dict], names: dict[str, str]) -> str:
+    parts = []
+    for reaction in sorted(reactions, key=reaction_sort_key):
+        name = str(reaction.get("name") or "")
+        if not name:
+            continue
+        label = reaction_label(name)
+        people = [names.get(user, user) for user in reaction.get("users") or []]
+        parts.append(f"{label}（{', '.join(people)}）" if people else label)
+    return " ".join(parts)
+
+
+def register_reaction_watch(state: dict, messages: list[dict], owner_id: str) -> None:
+    if not owner_id:
+        return
+    entries = state.setdefault("reactions", {})
+    now = time.time()
+    for message in messages:
+        if message.get("user") != owner_id:
+            continue
+        ts = message.get("ts")
+        if not ts or now - float(ts) > REACTION_WINDOW:
+            continue
+        channel_id = message.get("channel_id", message["channel"])
+        key = f"{channel_id}:{ts}"
+        signature = message.get("reactions") or ""
+        text = (message.get("text") or "")[:MAX_PROMPT_CHARS]
+        entry = entries.get(key)
+        if entry is None:
+            entries[key] = {
+                "channel_id": channel_id,
+                "channel": message["channel"],
+                "kind": message.get("kind", ""),
+                "ts": ts,
+                "text": text,
+                "signature": signature,
+            }
+            continue
+        entry["text"] = text
+        if signature:
+            entry["signature"] = signature
+
+
+def poll_reactions(state: dict) -> list[dict]:
+    now = time.time()
+    entries = {
+        key: entry
+        for key, entry in (state.get("reactions") or {}).items()
+        if now - float(entry["ts"]) <= REACTION_WINDOW
+    }
+    if len(entries) > MAX_REACTION_WATCH:
+        newest = sorted(entries, key=lambda key: float(entries[key]["ts"]))[-MAX_REACTION_WATCH:]
+        entries = {key: entries[key] for key in newest}
+    payloads: dict[str, list[dict]] = {}
+    for key, entry in entries.items():
+        try:
+            result = api(
+                "reactions.get",
+                channel=entry["channel_id"],
+                timestamp=entry["ts"],
+                full="true",
+            )
+        except Exception as error:
+            log(f"reactions.get failed for {entry['channel']}:{entry['ts']}: {error}")
+            continue
+        if not result.get("ok"):
+            log(f"reactions.get failed for {entry['channel']}:{entry['ts']}: {result.get('error')}")
+            continue
+        payloads[key] = (result.get("message") or {}).get("reactions") or []
+    user_ids = {
+        user
+        for reactions in payloads.values()
+        for reaction in reactions
+        for user in reaction.get("users") or []
+    }
+    names = remember_users(user_names(), user_ids) if user_ids else user_names()
+    found = []
+    for key, reactions in payloads.items():
+        entry = entries[key]
+        signature = reaction_summary(reactions)
+        if signature == (entry.get("signature") or ""):
+            continue
+        entry["signature"] = signature
+        detail = reaction_detail(reactions, names) or "なし"
+        excerpt = entry.get("text") or ""
+        if len(excerpt) > REACTION_EXCERPT_CHARS:
+            excerpt = excerpt[:REACTION_EXCERPT_CHARS] + "…"
+        text = f"（元の投稿: {excerpt}）への リアクション: {detail}" if excerpt else f"リアクション: {detail}"
+        found.append(
+            {
+                "channel_id": entry["channel_id"],
+                "channel": entry["channel"],
+                "kind": entry["kind"],
+                "ts": entry["ts"],
+                "user": REACTION_USER,
+                "text": text,
+                "thread": False,
+            }
+        )
+    state["reactions"] = entries
+    return found
+
+
 def flatten(text: str) -> str:
     text = re.sub(r"<@([UW][0-9A-Z]+)>", r"@\1", text)
     text = re.sub(r"<https?://[^|>]+\|([^>]+)>", r"\1", text)
@@ -326,17 +467,19 @@ def collect(conversations: list[dict], cursors: dict[str, str], oldest: str | No
                 continue
             if not text:
                 continue
-            found.append(
-                {
-                    "channel_id": conversation["id"],
-                    "channel": conversation["label"],
-                    "kind": conversation["kind"],
-                    "ts": message["ts"],
-                    "user": message.get("user") or message.get("bot_id") or "?",
-                    "text": text,
-                    "thread": bool(message.get("thread_ts") and message["thread_ts"] != message["ts"]),
-                }
-            )
+            item = {
+                "channel_id": conversation["id"],
+                "channel": conversation["label"],
+                "kind": conversation["kind"],
+                "ts": message["ts"],
+                "user": message.get("user") or message.get("bot_id") or "?",
+                "text": text,
+                "thread": bool(message.get("thread_ts") and message["thread_ts"] != message["ts"]),
+            }
+            summary = reaction_summary(message.get("reactions") or [])
+            if summary:
+                item["reactions"] = summary
+            found.append(item)
         if messages:
             updated[conversation["id"]] = max(message["ts"] for message in messages)
     found.sort(key=lambda item: float(item["ts"]))
@@ -441,7 +584,8 @@ def build_digest(messages: list[dict]) -> dict:
         if len(body) > MAX_PROMPT_CHARS:
             body = body[:MAX_PROMPT_CHARS] + "…"
         thread = " (スレッド返信)" if message.get("thread") else ""
-        lines.append(f"[{head}]{thread} {stamp} {message['user']}: {body}")
+        reactions = f" [リアクション: {message['reactions']}]" if message.get("reactions") else ""
+        lines.append(f"[{head}]{thread} {stamp} {message['user']}: {body}{reactions}")
     # keep the prompt bounded; newest messages matter most
     while lines and sum(len(line) + 1 for line in lines) > 30_000:
         lines.pop(0)
@@ -546,6 +690,11 @@ def cmd_doctor() -> int:
     return 0 if ok else 1
 
 
+def auth_user_id() -> str:
+    result = api("auth.test")
+    return str(result.get("user_id") or "")
+
+
 def cmd_run() -> int:
     state = load_state()
     pending = state.get("pending") or []
@@ -566,10 +715,20 @@ def cmd_run() -> int:
                 log(f"discord notify failed: {post_error}")
         return 1
 
+    try:
+        owner_id = auth_user_id()
+    except Exception as error:
+        log(f"auth.test failed: {error}")
+        owner_id = ""
+    register_reaction_watch(state, found, owner_id)
+    reaction_items = poll_reactions(state)
+
     merged: dict[str, dict] = {}
-    for message in pending + found:
+    for message in pending + found + reaction_items:
         key = f"{message.get('channel_id', message['channel'])}:{message['ts']}"
-        if key in reported_set or key in merged:
+        if key in merged:
+            continue
+        if key in reported_set and message.get("user") != REACTION_USER:
             continue
         merged[key] = message
     messages = sorted(merged.values(), key=lambda item: float(item["ts"]))[-MAX_PENDING:]
@@ -589,7 +748,7 @@ def cmd_run() -> int:
     try:
         digest = build_digest(messages)
     except Exception as error:
-        state["pending"] = messages
+        state["pending"] = [message for message in messages if message.get("user") != REACTION_USER]
         state["summarise_failures"] = int(state.get("summarise_failures") or 0) + 1
         log(f"run: summarise failed ({error}); {len(messages)} messages deferred")
         if state["summarise_failures"] >= 3 and not state.get("summarise_failure_reported"):
@@ -609,7 +768,7 @@ def cmd_run() -> int:
             post_discord(format_report(digest, len(messages)))
             log(f"run: reported {len(digest['items'])} of {len(messages)} messages")
         except Exception as error:
-            state["pending"] = messages
+            state["pending"] = [message for message in messages if message.get("user") != REACTION_USER]
             save_state(state)
             log(f"run: discord post failed ({error}); {len(messages)} messages deferred")
             return 1
@@ -618,7 +777,11 @@ def cmd_run() -> int:
 
     state.pop("summarise_failures", None)
     state.pop("summarise_failure_reported", None)
-    keys = [f"{message.get('channel_id', message['channel'])}:{message['ts']}" for message in messages]
+    keys = [
+        f"{message.get('channel_id', message['channel'])}:{message['ts']}"
+        for message in messages
+        if message.get("user") != REACTION_USER
+    ]
     state["cursors"] = cursors
     state["pending"] = []
     state["reported"] = (reported + keys)[-KEEP_REPORTED:]

@@ -26,11 +26,23 @@ def load_slack_watch():
 class FakeSlack:
     """Stand-in for the Slack web API: one list page per entry, opaque cursors."""
 
-    def __init__(self, pages, users=None, history=None, bots=()):
+    def __init__(
+        self,
+        pages,
+        users=None,
+        history=None,
+        bots=(),
+        owner="UOWNER",
+        reactions=None,
+        failing_reactions=(),
+    ):
         self.pages = pages
         self.users = users or {}
         self.history = history or {}
         self.bots = set(bots)
+        self.owner = owner
+        self.reactions = reactions or {}
+        self.failing_reactions = set(failing_reactions)
         self.calls = []
 
     def __call__(self, path: str, **params):
@@ -50,6 +62,13 @@ class FakeSlack:
         if path == "conversations.history":
             channel = str(params.get("channel"))
             return {"ok": True, "messages": list(self.history.get(channel, []))}
+        if path == "auth.test":
+            return {"ok": True, "user_id": self.owner, "user": "owner"}
+        if path == "reactions.get":
+            key = (str(params.get("channel")), str(params.get("timestamp")))
+            if key in self.failing_reactions:
+                raise RuntimeError("reactions.get failed")
+            return {"ok": True, "message": {"reactions": list(self.reactions.get(key, []))}}
         raise AssertionError(f"unexpected slack api call: {path}")
 
     def paths(self) -> list[str]:
@@ -231,6 +250,268 @@ class SlackWatchTest(unittest.TestCase):
 
         self.assertIn("[DM:Kirari Goto]", captured["user"])
         self.assertIn("DM:名前", captured["system"])
+
+    # --------------------------------------------------------------- reactions
+
+    def test_collect_attaches_a_compact_reaction_summary(self):
+        now = time.time()
+        fake = FakeSlack(
+            [],
+            history={
+                "C1": [
+                    {
+                        "ts": f"{now - 120:.6f}",
+                        "user": "U1",
+                        "text": "資料を確認してください",
+                        "reactions": [
+                            {"name": "eyes", "count": 1, "users": ["U2"]},
+                            {"name": "white_check_mark", "count": 2, "users": ["U2", "U3"]},
+                        ],
+                    },
+                    {"ts": f"{now - 60:.6f}", "user": "U1", "text": "反応なし"},
+                ]
+            },
+        )
+        self.module.api = fake
+
+        found, _ = self.module.collect(
+            [{"id": "C1", "label": "lab", "kind": "channel"}],
+            {"C1": f"{now - 3600:.6f}"},
+        )
+
+        self.assertEqual(found[0]["reactions"], "✅2 👀1")
+        self.assertNotIn("reactions", found[1])
+
+    def test_reaction_summary_uses_glyphs_and_falls_back_to_codes(self):
+        reactions = [
+            {"name": "white_check_mark", "count": 2},
+            {"name": "unknown_thing", "count": 1},
+        ]
+
+        self.assertEqual(self.module.reaction_summary(reactions), "✅2 :unknown_thing:1")
+        self.assertEqual(self.module.reaction_detail(reactions, {}), "✅ :unknown_thing:")
+
+    def test_prompt_shows_reactions_after_the_body(self):
+        captured = {}
+
+        def ask_llm(system, user):
+            captured["system"] = system
+            captured["user"] = user
+            return json.dumps({"items": [], "other": 0})
+
+        self.module.ask_llm = ask_llm
+        self.module.build_digest(
+            [
+                {
+                    "channel_id": "C1",
+                    "channel": "lab",
+                    "kind": "channel",
+                    "ts": "1700000000.000100",
+                    "user": "U1",
+                    "text": "資料を確認してください",
+                    "thread": False,
+                    "reactions": "✅2 👀1",
+                }
+            ]
+        )
+
+        self.assertIn("資料を確認してください [リアクション: ✅2 👀1]", captured["user"])
+        self.assertIn("自分の投稿へのリアクション", captured["system"])
+
+    def test_run_registers_the_owners_own_posts(self):
+        now = time.time()
+        ts = f"{now - 60:.6f}"
+        fake = FakeSlack(
+            [[{"id": "C1", "name": "lab"}]],
+            history={
+                "C1": [
+                    {"ts": ts, "user": "UOWNER", "text": "締切は明日"},
+                    {"ts": f"{now - 30:.6f}", "user": "U2", "text": "了解"},
+                ]
+            },
+        )
+        self.module.api = fake
+        self.module.ask_llm = lambda system, user: json.dumps({"items": [], "other": 0})
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        state = json.loads(self.module.STATE.read_text())
+        self.assertEqual(list(state["reactions"]), [f"C1:{ts}"])
+        self.assertEqual(
+            state["reactions"][f"C1:{ts}"],
+            {
+                "channel_id": "C1",
+                "channel": "lab",
+                "kind": "channel",
+                "ts": ts,
+                "text": "締切は明日",
+                "signature": "",
+            },
+        )
+
+    def test_changed_reaction_signature_is_reported_once(self):
+        now = time.time()
+        ts = f"{now - 60:.6f}"
+        key = f"C1:{ts}"
+        self.module.save_state(
+            {
+                "cursors": {"C1": f"{now:.6f}"},
+                "reactions": {
+                    key: {
+                        "channel_id": "C1",
+                        "channel": "lab",
+                        "kind": "channel",
+                        "ts": ts,
+                        "text": "資料を確認してください",
+                        "signature": "",
+                    }
+                },
+            }
+        )
+        fake = FakeSlack(
+            [[{"id": "C1", "name": "lab"}]],
+            users={"U2": "藤波 香織"},
+            history={"C1": []},
+            reactions={("C1", ts): [{"name": "white_check_mark", "count": 1, "users": ["U2"]}]},
+        )
+        self.module.api = fake
+        prompts = []
+
+        def ask_llm(system, user):
+            prompts.append(user)
+            return json.dumps({"items": [], "other": 0})
+
+        self.module.ask_llm = ask_llm
+
+        self.assertEqual(self.module.cmd_run(), 0)
+        self.assertEqual(len(prompts), 1)
+        self.assertIn("（元の投稿: 資料を確認してください）への リアクション: ✅（藤波 香織）", prompts[0])
+        state = json.loads(self.module.STATE.read_text())
+        self.assertEqual(state["reactions"][key]["signature"], "✅1")
+        self.assertNotIn(key, state["reported"])
+
+        self.assertEqual(self.module.cmd_run(), 0)
+        self.assertEqual(len(prompts), 1)
+
+    def test_reaction_watch_drops_entries_outside_the_window(self):
+        now = time.time()
+        fresh = f"{now - 60:.6f}"
+        stale = f"{now - self.module.REACTION_WINDOW - 60:.6f}"
+        state = {
+            "reactions": {
+                f"C1:{fresh}": {
+                    "channel_id": "C1",
+                    "channel": "lab",
+                    "kind": "channel",
+                    "ts": fresh,
+                    "text": "新しい投稿",
+                    "signature": "",
+                },
+                f"C1:{stale}": {
+                    "channel_id": "C1",
+                    "channel": "lab",
+                    "kind": "channel",
+                    "ts": stale,
+                    "text": "古い投稿",
+                    "signature": "",
+                },
+            }
+        }
+        fake = FakeSlack([], reactions={("C1", fresh): []})
+        self.module.api = fake
+
+        self.assertEqual(self.module.poll_reactions(state), [])
+
+        self.assertEqual(list(state["reactions"]), [f"C1:{fresh}"])
+        self.assertEqual(fake.paths(), ["reactions.get"])
+        self.assertEqual(fake.calls[0][1], {"channel": "C1", "timestamp": fresh, "full": "true"})
+
+    def test_reaction_watch_tracks_a_three_day_old_post_but_not_an_eight_day_old_one(self):
+        now = time.time()
+        three_days = f"{now - 3 * 86400:.6f}"
+        eight_days = f"{now - 8 * 86400:.6f}"
+        state = {
+            "reactions": {
+                f"C1:{three_days}": {
+                    "channel_id": "C1",
+                    "channel": "lab",
+                    "kind": "channel",
+                    "ts": three_days,
+                    "text": "3日前の投稿",
+                    "signature": "",
+                },
+                f"C1:{eight_days}": {
+                    "channel_id": "C1",
+                    "channel": "lab",
+                    "kind": "channel",
+                    "ts": eight_days,
+                    "text": "8日前の投稿",
+                    "signature": "",
+                },
+            }
+        }
+        fake = FakeSlack([], reactions={("C1", three_days): []})
+        self.module.api = fake
+
+        self.assertEqual(self.module.poll_reactions(state), [])
+
+        self.assertEqual(list(state["reactions"]), [f"C1:{three_days}"])
+        self.assertEqual(fake.paths(), ["reactions.get"])
+        self.assertEqual(fake.calls[0][1]["timestamp"], three_days)
+
+    def test_reaction_watch_keeps_only_the_newest_entries(self):
+        now = time.time()
+        entries = {
+            f"C{index}": {
+                "channel_id": f"C{index}",
+                "channel": "lab",
+                "kind": "channel",
+                "ts": f"{now - 1000 + index:.6f}",
+                "text": "投稿",
+                "signature": "",
+            }
+            for index in range(self.module.MAX_REACTION_WATCH + 1)
+        }
+        state = {"reactions": entries}
+        self.module.api = FakeSlack([])
+
+        self.module.poll_reactions(state)
+
+        self.assertEqual(len(state["reactions"]), self.module.MAX_REACTION_WATCH)
+        self.assertNotIn("C0", state["reactions"])
+
+    def test_failing_reactions_get_does_not_kill_the_run(self):
+        now = time.time()
+        ts = f"{now - 60:.6f}"
+        key = f"C1:{ts}"
+        self.module.save_state(
+            {
+                "cursors": {"C1": f"{now:.6f}"},
+                "reactions": {
+                    key: {
+                        "channel_id": "C1",
+                        "channel": "lab",
+                        "kind": "channel",
+                        "ts": ts,
+                        "text": "資料を確認してください",
+                        "signature": "",
+                    }
+                },
+            }
+        )
+        fake = FakeSlack(
+            [[{"id": "C1", "name": "lab"}]],
+            history={"C1": []},
+            failing_reactions={("C1", ts)},
+        )
+        self.module.api = fake
+        self.module.ask_llm = lambda system, user: json.dumps({"items": [], "other": 0})
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        state = json.loads(self.module.STATE.read_text())
+        self.assertIn(key, state["reactions"])
+        self.assertIn("reactions.get failed", self.module.LOG.read_text())
 
 
 if __name__ == "__main__":
