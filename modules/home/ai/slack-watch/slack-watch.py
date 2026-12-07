@@ -49,6 +49,8 @@ BACKFILL_SECONDS = 24 * 3600
 MAX_CONVERSATIONS = 1000
 TIMEOUT = 25
 DIRECT_LABEL_PREFIXES = ("DM:", "グループDM:")
+# Slackbot は is_bot を立ててこないので id で弾く（通知と使い方しか来ない）
+IGNORED_PEERS = {"USLACKBOT"}
 
 LLM_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions"
 LLM_MODEL = "deepseek-v4.1-flash"
@@ -184,7 +186,7 @@ def describe_conversation(item: dict, users: dict[str, dict]) -> dict | None:
         peer = item.get("user") or ""
         profile = peer_profile(peer, users)
         # Slackbot, Drive and other app DMs are notifications, not people.
-        if profile["bot"]:
+        if peer in IGNORED_PEERS or profile["bot"]:
             return None
         return {"id": channel_id, "label": "DM:" + profile["name"], "kind": "dm"}
     if item.get("is_mpim"):
