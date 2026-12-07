@@ -60,6 +60,10 @@
       enable = lib.mkEnableOption "dsh coding agent";
     };
 
+    slackWatch = {
+      enable = lib.mkEnableOption "Hourly lab Slack digest posted to Discord";
+    };
+
     t3code = {
       enable = lib.mkEnableOption "T3 Code coding agent";
 

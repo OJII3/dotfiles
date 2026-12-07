@@ -54,6 +54,7 @@
         };
       };
       dsh.enable = false;
+      slackWatch.enable = true;
       t3code = {
         enable = true;
         backgroundService = {
