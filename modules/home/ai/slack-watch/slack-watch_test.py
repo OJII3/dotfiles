@@ -92,10 +92,18 @@ class SlackWatchTest(unittest.TestCase):
         self.assertEqual(fake.paths().count("conversations.list"), 3)
 
     def test_app_dms_are_not_treated_as_people_to_watch(self):
+        # Slackbot never reports is_bot, Drive does, so both paths are covered.
         fake = FakeSlack(
-            [[], [], [{"id": "DBOT", "user": "USLACKBOT", "is_im": True}]],
-            users={"USLACKBOT": "Slackbot"},
-            bots={"USLACKBOT"},
+            [
+                [],
+                [],
+                [
+                    {"id": "DSLACKBOT", "user": "USLACKBOT", "is_im": True},
+                    {"id": "DDRIVE", "user": "UDRIVE", "is_im": True},
+                ],
+            ],
+            users={"USLACKBOT": "Slackbot", "UDRIVE": "Google Drive"},
+            bots={"UDRIVE"},
         )
         self.module.api = fake
 
