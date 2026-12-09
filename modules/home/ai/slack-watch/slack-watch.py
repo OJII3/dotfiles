@@ -49,8 +49,9 @@ BACKFILL_SECONDS = 24 * 3600
 MAX_CONVERSATIONS = 1000
 TIMEOUT = 25
 DIRECT_LABEL_PREFIXES = ("DM:", "グループDM:")
-# Slackbot は is_bot を立ててこないので id で弾く（通知と使い方しか来ない）
-IGNORED_PEERS = {"USLACKBOT"}
+# Slack 本体のアプリ DM は is_bot を立ててこないので、id とシステムアバターで弾く
+IGNORED_PEERS = {"USLACKBOT", "USLACK"}
+SYSTEM_AVATAR_MARKERS = ("slack_system_user", "slackbot")
 
 LLM_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions"
 LLM_MODEL = "deepseek-v4.1-flash"
@@ -190,9 +191,12 @@ def peer_profile(peer: str, users: dict[str, dict]) -> dict:
         try:
             user = api("users.info", user=peer).get("user") or {}
             profile = user.get("profile") or {}
+            images = " ".join(str(value) for key, value in profile.items() if key.startswith("image"))
             users[peer] = {
                 "name": profile.get("display_name") or profile.get("real_name") or user.get("name") or peer,
-                "bot": bool(user.get("is_bot")),
+                # Slack のアプリは is_bot を立ててこないことがあるので、システムアバターも見る
+                "bot": bool(user.get("is_bot"))
+                or any(marker in images for marker in SYSTEM_AVATAR_MARKERS),
             }
         except Exception:
             users[peer] = {"name": peer or "unknown", "bot": False}
@@ -287,29 +291,6 @@ def conversation_list() -> list[dict]:
         json.dumps({"version": CACHE_VERSION, "direct": labels}, ensure_ascii=False)
     )
     return conversations
-
-
-def join_missing_channels(conversations: list[dict]) -> None:
-    for conversation in conversations:
-        if conversation.get("kind") != "channel" or conversation.get("member"):
-            continue
-        if conversation.get("archived"):
-            continue
-        label = conversation["label"]
-        if conversation.get("private"):
-            log(f"join #{label} skipped: private channel")
-            continue
-        try:
-            result = api("conversations.join", channel=conversation["id"])
-        except Exception as error:
-            log(f"join #{label} failed: {error}")
-            continue
-        error = result.get("error")
-        if not result.get("ok") and error != "already_in_channel":
-            log(f"join #{label} failed: {error}")
-            continue
-        conversation["member"] = True
-        log(f"join #{label}")
 
 
 def user_names() -> dict[str, str]:
@@ -742,9 +723,7 @@ def cmd_run() -> int:
     reported = state.get("reported") or []
     reported_set = set(reported)
     try:
-        conversations = conversation_list()
-        join_missing_channels(conversations)
-        found, cursors = collect(conversations, state.get("cursors", {}))
+        found, cursors = collect(conversation_list(), state.get("cursors", {}))
     except SlackError as error:
         log(f"auth/API error: {error}")
         if not state.get("auth_failure_reported"):
