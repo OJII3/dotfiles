@@ -35,6 +35,7 @@ class FakeSlack:
         owner="UOWNER",
         reactions=None,
         failing_reactions=(),
+        join_errors=None,
     ):
         self.pages = pages
         self.users = users or {}
@@ -43,6 +44,7 @@ class FakeSlack:
         self.owner = owner
         self.reactions = reactions or {}
         self.failing_reactions = set(failing_reactions)
+        self.join_errors = join_errors or {}
         self.calls = []
 
     def __call__(self, path: str, **params):
@@ -62,6 +64,12 @@ class FakeSlack:
         if path == "conversations.history":
             channel = str(params.get("channel"))
             return {"ok": True, "messages": list(self.history.get(channel, []))}
+        if path == "conversations.join":
+            channel = str(params.get("channel"))
+            error = self.join_errors.get(channel)
+            if error:
+                return {"ok": False, "error": error}
+            return {"ok": True, "channel": {"id": channel}}
         if path == "auth.test":
             return {"ok": True, "user_id": self.owner, "user": "owner"}
         if path == "reactions.get":
@@ -94,7 +102,7 @@ class SlackWatchTest(unittest.TestCase):
     def test_follows_cursor_to_reach_direct_messages(self):
         fake = FakeSlack(
             [
-                [{"id": "C1", "name": "general23"}],
+                [{"id": "C1", "name": "general23", "is_member": True}],
                 [{"id": "G1", "name": "mpdm-a--b-1", "is_mpim": True}],
                 [{"id": "D1", "user": "U1", "is_im": True}],
             ],
@@ -105,9 +113,25 @@ class SlackWatchTest(unittest.TestCase):
         conversations = self.module.conversation_list()
 
         self.assertEqual([item["id"] for item in conversations], ["C1", "G1", "D1"])
-        self.assertEqual(conversations[0], {"id": "C1", "label": "general23", "kind": "channel"})
-        self.assertEqual(conversations[1], {"id": "G1", "label": "グループDM:mpdm-a--b-1", "kind": "dm"})
-        self.assertEqual(conversations[2], {"id": "D1", "label": "DM:Kirari Goto", "kind": "dm"})
+        self.assertEqual(
+            conversations[0],
+            {
+                "id": "C1",
+                "label": "general23",
+                "kind": "channel",
+                "member": True,
+                "private": False,
+                "archived": False,
+            },
+        )
+        self.assertEqual(
+            conversations[1],
+            {"id": "G1", "label": "グループDM:mpdm-a--b-1", "kind": "dm", "member": True},
+        )
+        self.assertEqual(
+            conversations[2],
+            {"id": "D1", "label": "DM:Kirari Goto", "kind": "dm", "member": True},
+        )
         self.assertEqual(fake.paths().count("conversations.list"), 3)
 
     def test_app_dms_are_not_treated_as_people_to_watch(self):
@@ -142,18 +166,102 @@ class SlackWatchTest(unittest.TestCase):
             json.dumps([{"id": "C1", "label": "general23", "kind": "channel"}])
         )
         fake = FakeSlack(
-            [[{"id": "C1", "name": "general23"}], [], [{"id": "D1", "user": "U1", "is_im": True}]],
+            [
+                [{"id": "C1", "name": "general23", "is_member": False}],
+                [],
+                [{"id": "D1", "user": "U1", "is_im": True}],
+            ],
             users={"U1": "Kirari Goto"},
         )
         self.module.api = fake
 
-        conversations = self.module.conversation_list()
+        conversations = {item["id"]: item for item in self.module.conversation_list()}
 
-        self.assertEqual({item["id"] for item in conversations}, {"C1", "D1"})
+        self.assertEqual(set(conversations), {"C1", "D1"})
+        self.assertEqual(conversations["D1"]["label"], "DM:Kirari Goto")
         self.assertEqual(json.loads(self.module.CHANNELS.read_text())["version"], self.module.CACHE_VERSION)
+        self.assertEqual(fake.paths().count("users.info"), 1)
+
+        fake.pages[0] = [
+            {"id": "C1", "name": "general23", "is_member": True},
+            {"id": "C2", "name": "new-channel", "is_member": False},
+        ]
         fake.calls.clear()
-        self.assertEqual(len(self.module.conversation_list()), 2)
-        self.assertEqual(fake.paths(), [], "a fresh cache must not hit the API")
+        refreshed = {item["id"]: item for item in self.module.conversation_list()}
+
+        self.assertEqual(set(refreshed), {"C1", "C2", "D1"})
+        self.assertTrue(refreshed["C1"]["member"])
+        self.assertFalse(refreshed["C2"]["member"])
+        self.assertEqual(refreshed["D1"]["label"], "DM:Kirari Goto")
+        self.assertNotIn("users.info", fake.paths())
+        self.assertIn("conversations.list", fake.paths())
+
+    # -------------------------------------------------------- joining channels
+
+    def test_run_joins_a_public_channel_before_polling_its_history(self):
+        fake = FakeSlack(
+            [[{"id": "C1", "name": "general24", "is_member": False}]],
+            history={"C1": []},
+        )
+        self.module.api = fake
+        self.module.ask_llm = lambda system, user: json.dumps({"items": [], "other": 0})
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        paths = fake.paths()
+        self.assertLess(paths.index("conversations.join"), paths.index("conversations.history"))
+        self.assertEqual(fake.calls[paths.index("conversations.join")][1], {"channel": "C1"})
+        self.assertIn("join #general24", self.module.LOG.read_text())
+
+    def test_join_failure_is_logged_and_the_run_continues(self):
+        fake = FakeSlack(
+            [[{"id": "C1", "name": "general24", "is_member": False}]],
+            history={"C1": [{"ts": f"{time.time() - 60:.6f}", "user": "U2", "text": "連絡"}]},
+            join_errors={"C1": "restricted_action"},
+        )
+        self.module.api = fake
+        prompts = []
+
+        def ask_llm(system, user):
+            prompts.append(user)
+            return json.dumps({"items": [], "other": 0})
+
+        self.module.ask_llm = ask_llm
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        self.assertIn("join #general24 failed: restricted_action", self.module.LOG.read_text())
+        self.assertEqual(len(prompts), 1)
+
+    def test_private_and_archived_channels_are_not_joined(self):
+        fake = FakeSlack(
+            [
+                [
+                    {"id": "C1", "name": "secret", "is_member": False, "is_private": True},
+                    {"id": "C2", "name": "old", "is_member": False, "is_archived": True},
+                    {"id": "C3", "name": "open", "is_member": False},
+                ]
+            ]
+        )
+        self.module.api = fake
+        self.module.ask_llm = lambda system, user: json.dumps({"items": [], "other": 0})
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        joined = [params["channel"] for path, params in fake.calls if path == "conversations.join"]
+        self.assertEqual(joined, ["C3"])
+        log_text = self.module.LOG.read_text()
+        self.assertIn("join #secret skipped: private channel", log_text)
+        self.assertNotIn("join #old", log_text)
+        self.assertIn("join #open", log_text)
+
+    def test_check_never_joins_channels(self):
+        fake = FakeSlack([[{"id": "C1", "name": "general24", "is_member": False}]])
+        self.module.api = fake
+
+        self.assertEqual(self.module.cmd_check(), 0)
+
+        self.assertNotIn("conversations.join", fake.paths())
 
     # ------------------------------------------------------------- collecting
 
