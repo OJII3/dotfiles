@@ -40,9 +40,9 @@ BROWSER_LOCAL_STORAGE = (
 AUTH_ERRORS = {"invalid_auth", "not_authed", "token_revoked", "account_inactive"}
 DISCORD_CHANNEL_ID = "1201131534044901376"
 CHANNEL_CACHE_SECONDS = 6 * 3600
-# Bump when the cached conversation set is built differently; a cache written
-# before pagination only ever held public/private channels.
-CACHE_VERSION = 2
+# Bump when the cache layout changes; older caches only held conversation rows,
+# so they are ignored and the DM labels are rebuilt.
+CACHE_VERSION = 3
 # A conversation seen for the first time is scanned this far back once, so a
 # DM that arrived before slack-watch knew about it is still reported.
 BACKFILL_SECONDS = 24 * 3600
@@ -199,20 +199,35 @@ def peer_profile(peer: str, users: dict[str, dict]) -> dict:
     return users.get(peer) or {"name": peer or "unknown", "bot": False}
 
 
-def describe_conversation(item: dict, users: dict[str, dict]) -> dict | None:
+def describe_conversation(
+    item: dict, labels: dict[str, str], users: dict[str, dict]
+) -> dict | None:
     channel_id = item.get("id")
     if not channel_id:
         return None
     if item.get("is_im"):
         peer = item.get("user") or ""
-        profile = peer_profile(peer, users)
-        # Slackbot, Drive and other app DMs are notifications, not people.
-        if peer in IGNORED_PEERS or profile["bot"]:
-            return None
-        return {"id": channel_id, "label": "DM:" + profile["name"], "kind": "dm"}
+        label = labels.get(channel_id)
+        if not label:
+            profile = peer_profile(peer, users)
+            # Slackbot, Drive and other app DMs are notifications, not people.
+            if peer in IGNORED_PEERS or profile["bot"]:
+                return None
+            label = "DM:" + profile["name"]
+            labels[channel_id] = label
+        return {"id": channel_id, "label": label, "kind": "dm", "member": True}
     if item.get("is_mpim"):
-        return {"id": channel_id, "label": "グループDM:" + (item.get("name") or channel_id), "kind": "dm"}
-    return {"id": channel_id, "label": item.get("name") or channel_id, "kind": "channel"}
+        label = labels.get(channel_id) or "グループDM:" + (item.get("name") or channel_id)
+        labels[channel_id] = label
+        return {"id": channel_id, "label": label, "kind": "dm", "member": True}
+    return {
+        "id": channel_id,
+        "label": item.get("name") or channel_id,
+        "kind": "channel",
+        "member": bool(item.get("is_member")),
+        "private": bool(item.get("is_private")),
+        "archived": bool(item.get("is_archived")),
+    }
 
 
 def fetch_conversations() -> list[dict]:
@@ -242,33 +257,59 @@ def fetch_conversations() -> list[dict]:
     return items
 
 
-def cached_conversations() -> list[dict] | None:
+def cached_direct_labels() -> dict[str, str]:
     if not CHANNELS.exists() or time.time() - CHANNELS.stat().st_mtime >= CHANNEL_CACHE_SECONDS:
-        return None
+        return {}
     try:
         cached = json.loads(CHANNELS.read_text())
     except (OSError, ValueError):
-        return None
+        return {}
     if not isinstance(cached, dict) or cached.get("version") != CACHE_VERSION:
-        return None  # stale layout, e.g. a cache built before DM support
-    return cached.get("conversations") or []
+        return {}  # stale layout, e.g. a cache built before DM labels were split out
+    labels = cached.get("direct")
+    if not isinstance(labels, dict):
+        return {}
+    return {str(key): str(value) for key, value in labels.items()}
 
 
 def conversation_list() -> list[dict]:
-    cached = cached_conversations()
-    if cached is not None:
-        return cached
+    labels = cached_direct_labels()
     users: dict[str, dict] = {}
     conversations = [
         described
-        for described in (describe_conversation(item, users) for item in fetch_conversations())
+        for described in (
+            describe_conversation(item, labels, users) for item in fetch_conversations()
+        )
         if described
     ]
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     CHANNELS.write_text(
-        json.dumps({"version": CACHE_VERSION, "conversations": conversations}, ensure_ascii=False)
+        json.dumps({"version": CACHE_VERSION, "direct": labels}, ensure_ascii=False)
     )
     return conversations
+
+
+def join_missing_channels(conversations: list[dict]) -> None:
+    for conversation in conversations:
+        if conversation.get("kind") != "channel" or conversation.get("member"):
+            continue
+        if conversation.get("archived"):
+            continue
+        label = conversation["label"]
+        if conversation.get("private"):
+            log(f"join #{label} skipped: private channel")
+            continue
+        try:
+            result = api("conversations.join", channel=conversation["id"])
+        except Exception as error:
+            log(f"join #{label} failed: {error}")
+            continue
+        error = result.get("error")
+        if not result.get("ok") and error != "already_in_channel":
+            log(f"join #{label} failed: {error}")
+            continue
+        conversation["member"] = True
+        log(f"join #{label}")
 
 
 def user_names() -> dict[str, str]:
@@ -701,7 +742,9 @@ def cmd_run() -> int:
     reported = state.get("reported") or []
     reported_set = set(reported)
     try:
-        found, cursors = collect(conversation_list(), state.get("cursors", {}))
+        conversations = conversation_list()
+        join_missing_channels(conversations)
+        found, cursors = collect(conversations, state.get("cursors", {}))
     except SlackError as error:
         log(f"auth/API error: {error}")
         if not state.get("auth_failure_reported"):
