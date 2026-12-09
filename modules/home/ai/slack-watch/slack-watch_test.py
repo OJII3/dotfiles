@@ -36,7 +36,6 @@ class FakeSlack:
         owner="UOWNER",
         reactions=None,
         failing_reactions=(),
-        join_errors=None,
     ):
         self.pages = pages
         self.users = users or {}
@@ -46,7 +45,6 @@ class FakeSlack:
         self.owner = owner
         self.reactions = reactions or {}
         self.failing_reactions = set(failing_reactions)
-        self.join_errors = join_errors or {}
         self.calls = []
 
     def __call__(self, path: str, **params):
@@ -74,12 +72,6 @@ class FakeSlack:
         if path == "conversations.history":
             channel = str(params.get("channel"))
             return {"ok": True, "messages": list(self.history.get(channel, []))}
-        if path == "conversations.join":
-            channel = str(params.get("channel"))
-            error = self.join_errors.get(channel)
-            if error:
-                return {"ok": False, "error": error}
-            return {"ok": True, "channel": {"id": channel}}
         if path == "auth.test":
             return {"ok": True, "user_id": self.owner, "user": "owner"}
         if path == "reactions.get":
@@ -213,73 +205,6 @@ class SlackWatchTest(unittest.TestCase):
         self.assertEqual(refreshed["D1"]["label"], "DM:Kirari Goto")
         self.assertNotIn("users.info", fake.paths())
         self.assertIn("conversations.list", fake.paths())
-
-    # -------------------------------------------------------- joining channels
-
-    def test_run_joins_a_public_channel_before_polling_its_history(self):
-        fake = FakeSlack(
-            [[{"id": "C1", "name": "general24", "is_member": False}]],
-            history={"C1": []},
-        )
-        self.module.api = fake
-        self.module.ask_llm = lambda system, user: json.dumps({"items": [], "other": 0})
-
-        self.assertEqual(self.module.cmd_run(), 0)
-
-        paths = fake.paths()
-        self.assertLess(paths.index("conversations.join"), paths.index("conversations.history"))
-        self.assertEqual(fake.calls[paths.index("conversations.join")][1], {"channel": "C1"})
-        self.assertIn("join #general24", self.module.LOG.read_text())
-
-    def test_join_failure_is_logged_and_the_run_continues(self):
-        fake = FakeSlack(
-            [[{"id": "C1", "name": "general24", "is_member": False}]],
-            history={"C1": [{"ts": f"{time.time() - 60:.6f}", "user": "U2", "text": "連絡"}]},
-            join_errors={"C1": "restricted_action"},
-        )
-        self.module.api = fake
-        prompts = []
-
-        def ask_llm(system, user):
-            prompts.append(user)
-            return json.dumps({"items": [], "other": 0})
-
-        self.module.ask_llm = ask_llm
-
-        self.assertEqual(self.module.cmd_run(), 0)
-
-        self.assertIn("join #general24 failed: restricted_action", self.module.LOG.read_text())
-        self.assertEqual(len(prompts), 1)
-
-    def test_private_and_archived_channels_are_not_joined(self):
-        fake = FakeSlack(
-            [
-                [
-                    {"id": "C1", "name": "secret", "is_member": False, "is_private": True},
-                    {"id": "C2", "name": "old", "is_member": False, "is_archived": True},
-                    {"id": "C3", "name": "open", "is_member": False},
-                ]
-            ]
-        )
-        self.module.api = fake
-        self.module.ask_llm = lambda system, user: json.dumps({"items": [], "other": 0})
-
-        self.assertEqual(self.module.cmd_run(), 0)
-
-        joined = [params["channel"] for path, params in fake.calls if path == "conversations.join"]
-        self.assertEqual(joined, ["C3"])
-        log_text = self.module.LOG.read_text()
-        self.assertIn("join #secret skipped: private channel", log_text)
-        self.assertNotIn("join #old", log_text)
-        self.assertIn("join #open", log_text)
-
-    def test_check_never_joins_channels(self):
-        fake = FakeSlack([[{"id": "C1", "name": "general24", "is_member": False}]])
-        self.module.api = fake
-
-        self.assertEqual(self.module.cmd_check(), 0)
-
-        self.assertNotIn("conversations.join", fake.paths())
 
     # ------------------------------------------------------------- collecting
 

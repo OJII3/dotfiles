@@ -293,29 +293,6 @@ def conversation_list() -> list[dict]:
     return conversations
 
 
-def join_missing_channels(conversations: list[dict]) -> None:
-    for conversation in conversations:
-        if conversation.get("kind") != "channel" or conversation.get("member"):
-            continue
-        if conversation.get("archived"):
-            continue
-        label = conversation["label"]
-        if conversation.get("private"):
-            log(f"join #{label} skipped: private channel")
-            continue
-        try:
-            result = api("conversations.join", channel=conversation["id"])
-        except Exception as error:
-            log(f"join #{label} failed: {error}")
-            continue
-        error = result.get("error")
-        if not result.get("ok") and error != "already_in_channel":
-            log(f"join #{label} failed: {error}")
-            continue
-        conversation["member"] = True
-        log(f"join #{label}")
-
-
 def user_names() -> dict[str, str]:
     if USERS.exists():
         return json.loads(USERS.read_text())
@@ -746,9 +723,7 @@ def cmd_run() -> int:
     reported = state.get("reported") or []
     reported_set = set(reported)
     try:
-        conversations = conversation_list()
-        join_missing_channels(conversations)
-        found, cursors = collect(conversations, state.get("cursors", {}))
+        found, cursors = collect(conversation_list(), state.get("cursors", {}))
     except SlackError as error:
         log(f"auth/API error: {error}")
         if not state.get("auth_failure_reported"):
