@@ -32,6 +32,7 @@ class FakeSlack:
         users=None,
         history=None,
         bots=(),
+        system_users=(),
         owner="UOWNER",
         reactions=None,
         failing_reactions=(),
@@ -41,6 +42,7 @@ class FakeSlack:
         self.users = users or {}
         self.history = history or {}
         self.bots = set(bots)
+        self.system_users = set(system_users)
         self.owner = owner
         self.reactions = reactions or {}
         self.failing_reactions = set(failing_reactions)
@@ -57,9 +59,17 @@ class FakeSlack:
             return {"ok": True, "channels": list(page), "response_metadata": {"next_cursor": next_cursor}}
         if path == "users.info":
             user = str(params.get("user"))
+            image = (
+                "https://a.slack-edge.com/80588/img/avatars/slack_system_user/slack_logo_mark.svg"
+                if user in self.system_users
+                else "https://avatars.slack-edge.com/example.png"
+            )
             return {
                 "ok": True,
-                "user": {"is_bot": user in self.bots, "profile": {"display_name": self.users.get(user, user)}},
+                "user": {
+                    "is_bot": user in self.bots,
+                    "profile": {"display_name": self.users.get(user, user), "image_48": image},
+                },
             }
         if path == "conversations.history":
             channel = str(params.get("channel"))
@@ -135,18 +145,26 @@ class SlackWatchTest(unittest.TestCase):
         self.assertEqual(fake.paths().count("conversations.list"), 3)
 
     def test_app_dms_are_not_treated_as_people_to_watch(self):
-        # Slackbot never reports is_bot, Drive does, so both paths are covered.
+        # Slackbot / Slack never report is_bot, Drive does, so all paths are covered.
         fake = FakeSlack(
             [
                 [],
                 [],
                 [
                     {"id": "DSLACKBOT", "user": "USLACKBOT", "is_im": True},
+                    {"id": "DSLACK", "user": "USLACK", "is_im": True},
                     {"id": "DDRIVE", "user": "UDRIVE", "is_im": True},
+                    {"id": "DOTHERAPP", "user": "UOTHERAPP", "is_im": True},
                 ],
             ],
-            users={"USLACKBOT": "Slackbot", "UDRIVE": "Google Drive"},
+            users={
+                "USLACKBOT": "Slackbot",
+                "USLACK": "Slack",
+                "UDRIVE": "Google Drive",
+                "UOTHERAPP": "Some App",
+            },
             bots={"UDRIVE"},
+            system_users={"USLACK", "UOTHERAPP"},
         )
         self.module.api = fake
 
