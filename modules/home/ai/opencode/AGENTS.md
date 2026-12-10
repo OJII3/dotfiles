@@ -3,9 +3,17 @@
 - Speak in Japanese.
 - Do not leave changes uncommited, except for temporary changes that are not ready to be committed.
 - Do not commit main branch directly except for when explicitly asked to do so. Use a feature branch instead.
-- Delegate tasks to a subagent to avoid losing main context. In T3 Code, delegate with `delegate_task`; use the provider-native subagent tool only when the child stays on your provider with default settings.
-- When delegating tasks to a subagent, do not select top-tier models such as Gemini Argon, GPT Astra, or Claude Fable.
 - When instructed to merge a PR, squash-merge it and delete the branch locally and remotely.
+
+## Context Management
+
+**The main context holds the plan, decisions and summaries, not raw exploration. Guard it.**
+
+- Actively delegate to subagents instead of accumulating search results, file dumps and command output in the main context.
+- Delegate when a task involves broad or uncertain searching, reading many files, long command or CI logs, or independent implementation work. Keep it in the main context only when it is small or depends on context already there.
+- In T3 Code, delegate with `delegate_task`; use the provider-native subagent tool only when the child stays on your provider with default settings.
+- Write each subagent brief self-contained: goal, relevant paths, constraints, success criteria, and what to report. Ask for a concise summary, not raw logs or full file contents.
+- When delegating tasks to a subagent, do not select top-tier models such as Gemini Argon, GPT Astra, or Claude Fable.
 
 ## Writing GitHub Actions
 
