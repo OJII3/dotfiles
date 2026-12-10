@@ -58,7 +58,5 @@ in
       source = ../skills/prune-comments-and-docs;
       recursive = true;
     };
-    # pstack の OpenCode プラグイン。opencode.jsonc から ./pstack/opencode を読む。
-    home.file.".config/opencode/pstack".source = "${inputs.pstack-claude}/plugins/pstack";
   };
 }
