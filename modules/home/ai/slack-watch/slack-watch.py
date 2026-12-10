@@ -52,6 +52,8 @@ DIRECT_LABEL_PREFIXES = ("DM:", "グループDM:")
 # Slack 本体のアプリ DM は is_bot を立ててこないので、id とシステムアバターで弾く
 IGNORED_PEERS = {"USLACKBOT", "USLACK"}
 SYSTEM_AVATAR_MARKERS = ("slack_system_user", "slackbot")
+# 見なくてよいチャンネルは監視対象に入れない
+IGNORED_CHANNELS = {"27_abc"}
 
 LLM_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions"
 LLM_MODEL = "deepseek-v4.1-flash"
@@ -224,9 +226,12 @@ def describe_conversation(
         label = labels.get(channel_id) or "グループDM:" + (item.get("name") or channel_id)
         labels[channel_id] = label
         return {"id": channel_id, "label": label, "kind": "dm", "member": True}
+    label = item.get("name") or channel_id
+    if label in IGNORED_CHANNELS:
+        return None
     return {
         "id": channel_id,
-        "label": item.get("name") or channel_id,
+        "label": label,
         "kind": "channel",
         "member": bool(item.get("is_member")),
         "private": bool(item.get("is_private")),
