@@ -87,6 +87,21 @@ class FakeSlack:
         return [path for path, _ in self.calls]
 
 
+class FakeDiscordResponse:
+    def __init__(self, body, status=200):
+        self.status = status
+        self._body = body
+
+    def read(self, *args):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
 class SlackWatchTest(unittest.TestCase):
     def setUp(self):
         self.module = load_slack_watch()
@@ -755,21 +770,9 @@ class SlackWatchTest(unittest.TestCase):
         self.module.env_value = lambda name: "test-token"
         requests = []
 
-        class FakeResponse:
-            status = 200
-
-            def read(self, *args):
-                return b'{"id": "123456789012345678"}'
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
-
         def urlopen(request, timeout=None):
             requests.append(request)
-            return FakeResponse()
+            return FakeDiscordResponse(b'{"id": "123456789012345678"}')
 
         with mock.patch("urllib.request.urlopen", urlopen):
             message_id = self.module.post_discord("hello")
@@ -779,6 +782,37 @@ class SlackWatchTest(unittest.TestCase):
             requests[0].full_url,
             f"https://discord.com/api/v10/channels/{self.module.DISCORD_CHANNEL_ID}/messages",
         )
+
+    def test_post_discord_without_a_readable_id_returns_empty(self):
+        self.module.env_value = lambda name: "test-token"
+
+        for body in (b"", b"{}", b"not json"):
+            with self.subTest(body=body):
+                with mock.patch(
+                    "urllib.request.urlopen", lambda request, timeout=None: FakeDiscordResponse(body)
+                ):
+                    self.assertEqual(self.module.post_discord("hello"), "")
+
+        self.assertIn("message id was unreadable", self.module.LOG.read_text())
+
+    def test_run_without_a_message_id_keeps_the_run_and_writes_no_outbox(self):
+        self.run_a_posted_digest()
+        posts = []
+
+        def post_discord(content):
+            posts.append(content)
+            return ""
+
+        self.module.post_discord = post_discord
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        self.assertEqual(len(posts), 1)
+        self.assertFalse((self.module.STATE_DIR / "digest-outbox").exists())
+        self.assertIn("digest outbox skipped (no message id)", self.module.LOG.read_text())
+        state = json.loads(self.module.STATE.read_text())
+        self.assertTrue(state["cursors"]["C1"])
+        self.assertEqual(len(state["reported"]), 1)
 
 
 if __name__ == "__main__":

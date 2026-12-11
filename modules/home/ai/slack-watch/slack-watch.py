@@ -535,7 +535,11 @@ def post_discord(content: str) -> str:
     with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
         if response.status >= 300:
             raise RuntimeError(f"discord post failed: {response.status}")
-        return str(json.load(response)["id"])
+        try:
+            return str(json.load(response)["id"])
+        except Exception as error:
+            log(f"discord post succeeded but the message id was unreadable ({error})")
+            return ""
 
 
 def write_digest_outbox(digest: dict, message_id: str) -> pathlib.Path:
@@ -853,10 +857,13 @@ def cmd_run() -> int:
             save_state(state)
             log(f"run: discord post failed ({error}); {len(messages)} messages deferred")
             return 1
-        try:
-            write_digest_outbox(digest, message_id)
-        except Exception as error:
-            log(f"run: digest outbox write failed ({error})")
+        if message_id:
+            try:
+                write_digest_outbox(digest, message_id)
+            except Exception as error:
+                log(f"run: digest outbox write failed ({error})")
+        else:
+            log("run: digest outbox skipped (no message id)")
     else:
         log(f"run: {len(messages)} messages, nothing worth reporting")
 
