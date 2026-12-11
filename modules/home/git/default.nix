@@ -55,6 +55,7 @@ in
       extensions = with pkgs; [
         gh-markdown-preview
         gh-dash
+        gh-actions-lock
       ];
       settings = {
         editor = "nvim";
