@@ -321,7 +321,7 @@ class SlackWatchTest(unittest.TestCase):
 
         self.assertEqual(digest["items"][0]["channel"], "DM:Kirari Goto")
         self.assertNotIn("action", digest["items"][0])
-        self.assertIn("DM:Kirari Goto", report)
+        self.assertIn("DMで、Kirari Gotoが11/15 06:13に", report)
         self.assertNotIn("#DM:", report)
 
     def message(self, **overrides):
@@ -363,14 +363,14 @@ class SlackWatchTest(unittest.TestCase):
                 [
                     "研究室Slack、新着1件。1件だけ拾う。",
                     "",
-                    "■ #lab　藤波 香織 11/15 06:13",
-                    "> 明日の集合は9時です。",
-                    "> 遅れないでください。",
-                    "明日9時に集合してほしい",
+                    "#labで、藤波 香織が11/15 06:13に「明日の集合は9時です。 遅れないでください。」と書いている。明日9時に集合してほしい。",
                 ]
             ),
         )
+        self.assertNotIn("■", report)
         self.assertNotIn("対応:", report)
+        for line in report.splitlines():
+            self.assertFalse(line.startswith(">"))
 
     def test_report_flattens_nested_quote_markers(self):
         self.module.ask_llm = lambda system, user: json.dumps(
@@ -389,15 +389,35 @@ class SlackWatchTest(unittest.TestCase):
         )
 
         report = self.module.format_report(self.module.build_digest([self.message()]), 1)
-        quoted = [line for line in report.splitlines() if line.startswith(">")]
+
+        self.assertNotIn(">", report)
+        self.assertNotIn("＞", report)
+        self.assertIn(
+            "「元の連絡 さらに引用 三重引用 全角引用」と書いている。内容の確認を求めている。",
+            report,
+        )
+
+    def test_report_without_a_read_line_ends_after_the_quote(self):
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": "明日の集合は9時です。",
+                    }
+                ],
+                "other": 0,
+            }
+        )
+
+        report = self.module.format_report(self.module.build_digest([self.message()]), 1)
 
         self.assertEqual(
-            quoted,
-            ["> 元の連絡", "> さらに引用", "> 三重引用", "> 全角引用"],
+            report.splitlines()[-1],
+            "#labで、藤波 香織が11/15 06:13に「明日の集合は9時です。」と書いている。",
         )
-        for line in report.splitlines():
-            self.assertFalse(line.startswith(">>"))
-            self.assertNotIn("> >", line)
 
     def test_digest_keeps_at_most_three_items(self):
         self.module.ask_llm = lambda system, user: json.dumps(

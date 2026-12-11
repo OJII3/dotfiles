@@ -692,25 +692,37 @@ def format_report(digest: dict, total: int) -> str:
     lines = [f"研究室Slack、新着{total}件。{len(items)}件だけ拾う。"]
     for item in items:
         channel = item.get("channel") or ""
-        if channel:
-            head = channel if is_direct_label(channel) else f"#{channel}"
+        if is_direct_label(channel):
+            place = "DMで" if channel.startswith("DM:") else "グループDMで"
+        elif channel:
+            place = f"#{channel}で"
         else:
-            head = ""
-        who = " ".join(part for part in (item.get("speaker"), item.get("at")) if part)
-        title = "　".join(part for part in (head, who) if part)
+            place = "Slackで"
+        speaker = item.get("speaker") or ""
+        at = item.get("at") or ""
+        if speaker and at:
+            subject = f"{speaker}が{at}に"
+        elif speaker:
+            subject = f"{speaker}が"
+        elif at:
+            subject = f"{at}に"
+        else:
+            subject = ""
+        quote = " ".join(
+            cleaned
+            for line in item["quote"].splitlines()
+            if (cleaned := re.sub(r"^(?:\s*[>＞])+\s*", "", line).strip())
+        )
+        paragraph = f"{place}、{subject}「{quote}」と書いている。"
+        read = (item.get("read") or "").strip().rstrip("。")
+        if read:
+            paragraph += f"{read}。"
         lines.append("")
-        if title:
-            lines.append(f"■ {title}")
-        for source_line in item["quote"].splitlines():
-            quote_line = re.sub(r"^(?:\s*[>＞])+\s*", "", source_line).strip()
-            if quote_line:
-                lines.append(f"> {quote_line}")
-        if item.get("read"):
-            lines.append(item["read"])
+        lines.append(paragraph)
     rest = max(total - len(items), 0)
     if rest:
         lines.append("")
-        lines.append(f"残り{rest}件は雑談か連絡済み")
+        lines.append(f"残り{rest}件は雑談か連絡済み。")
     return "\n".join(lines)
 
 
