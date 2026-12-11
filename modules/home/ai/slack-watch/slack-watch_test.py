@@ -6,12 +6,14 @@ Run with: python3 modules/home/ai/slack-watch/slack-watch_test.py
 
 from __future__ import annotations
 
+import datetime
 import importlib.util
 import json
 import pathlib
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).with_name("slack-watch.py")
 
@@ -83,6 +85,21 @@ class FakeSlack:
 
     def paths(self) -> list[str]:
         return [path for path, _ in self.calls]
+
+
+class FakeDiscordResponse:
+    def __init__(self, body, status=200):
+        self.status = status
+        self._body = body
+
+    def read(self, *args):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
 
 
 class SlackWatchTest(unittest.TestCase):
@@ -293,7 +310,6 @@ class SlackWatchTest(unittest.TestCase):
                         "at": "11/15 06:13",
                         "quote": "資料を送りました。確認してください。",
                         "read": "送った資料の確認を求めている",
-                        "action": "資料を確認する",
                     }
                 ],
                 "other": 0,
@@ -304,7 +320,8 @@ class SlackWatchTest(unittest.TestCase):
         report = self.module.format_report(digest, len(messages))
 
         self.assertEqual(digest["items"][0]["channel"], "DM:Kirari Goto")
-        self.assertIn("DM:Kirari Goto", report)
+        self.assertNotIn("action", digest["items"][0])
+        self.assertIn("DMで、Kirari Gotoが11/15 06:13に", report)
         self.assertNotIn("#DM:", report)
 
     def message(self, **overrides):
@@ -320,7 +337,7 @@ class SlackWatchTest(unittest.TestCase):
         message.update(overrides)
         return message
 
-    def test_report_shows_speaker_verbatim_quote_and_needed_action(self):
+    def test_report_shows_speaker_verbatim_quote_and_what_the_sender_wants(self):
         self.module.ask_llm = lambda system, user: json.dumps(
             {
                 "items": [
@@ -329,8 +346,7 @@ class SlackWatchTest(unittest.TestCase):
                         "speaker": "藤波 香織",
                         "at": "11/15 06:13",
                         "quote": "明日の集合は9時です。\n遅れないでください。",
-                        "read": "明日9時に集合するよう全員に連絡している",
-                        "action": "明日9時に集合する",
+                        "read": "明日9時に集合してほしい",
                     }
                 ],
                 "other": 0,
@@ -340,19 +356,67 @@ class SlackWatchTest(unittest.TestCase):
         digest = self.module.build_digest([self.message()])
         report = self.module.format_report(digest, 1)
 
+        self.assertNotIn("action", digest["items"][0])
         self.assertEqual(
             report,
             "\n".join(
                 [
                     "研究室Slack、新着1件。1件だけ拾う。",
                     "",
-                    "■ #lab　藤波 香織 11/15 06:13",
-                    "> 明日の集合は9時です。",
-                    "> 遅れないでください。",
-                    "明日9時に集合するよう全員に連絡している",
-                    "対応: 明日9時に集合する",
+                    "#labで、藤波 香織が11/15 06:13に「明日の集合は9時です。 遅れないでください。」と書いている。明日9時に集合してほしい。",
                 ]
             ),
+        )
+        self.assertNotIn("■", report)
+        self.assertNotIn("対応:", report)
+        for line in report.splitlines():
+            self.assertFalse(line.startswith(">"))
+
+    def test_report_flattens_nested_quote_markers(self):
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": "> 元の連絡\n>> さらに引用\n> > 三重引用\n＞ 全角引用",
+                        "read": "内容の確認を求めている",
+                    }
+                ],
+                "other": 0,
+            }
+        )
+
+        report = self.module.format_report(self.module.build_digest([self.message()]), 1)
+
+        self.assertNotIn(">", report)
+        self.assertNotIn("＞", report)
+        self.assertIn(
+            "「元の連絡 さらに引用 三重引用 全角引用」と書いている。内容の確認を求めている。",
+            report,
+        )
+
+    def test_report_without_a_read_line_ends_after_the_quote(self):
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": "明日の集合は9時です。",
+                    }
+                ],
+                "other": 0,
+            }
+        )
+
+        report = self.module.format_report(self.module.build_digest([self.message()]), 1)
+
+        self.assertEqual(
+            report.splitlines()[-1],
+            "#labで、藤波 香織が11/15 06:13に「明日の集合は9時です。」と書いている。",
         )
 
     def test_digest_keeps_at_most_three_items(self):
@@ -365,7 +429,6 @@ class SlackWatchTest(unittest.TestCase):
                         "at": "11/15 06:13",
                         "quote": f"{index}件目の連絡",
                         "read": "確認を求めている",
-                        "action": "確認する",
                     }
                     for index in range(4)
                 ],
@@ -665,6 +728,135 @@ class SlackWatchTest(unittest.TestCase):
         state = json.loads(self.module.STATE.read_text())
         self.assertIn(key, state["reactions"])
         self.assertIn("reactions.get failed", self.module.LOG.read_text())
+
+    # ----------------------------------------------------------- digest outbox
+
+    def run_a_posted_digest(self):
+        now = time.time()
+        fake = FakeSlack(
+            [[{"id": "C1", "name": "lab"}]],
+            users={"U2": "藤波 香織"},
+            history={
+                "C1": [
+                    {
+                        "ts": f"{now - 60:.6f}",
+                        "user": "U2",
+                        "text": "明日の集合は9時です。",
+                    }
+                ]
+            },
+        )
+        self.module.api = fake
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": "明日の集合は9時です。",
+                        "read": "明日9時に集合するよう連絡している",
+                    }
+                ],
+                "other": 0,
+            }
+        )
+
+    def test_run_writes_the_digest_record_with_the_posted_message_id(self):
+        self.run_a_posted_digest()
+        self.module.post_discord = lambda content: "123456789012345678"
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        path = self.module.STATE_DIR / "digest-outbox" / "123456789012345678.json"
+        self.assertTrue(path.exists())
+        record = json.loads(path.read_text())
+        self.assertEqual(record["version"], 1)
+        self.assertEqual(record["discordChannelId"], self.module.DISCORD_CHANNEL_ID)
+        self.assertEqual(record["discordMessageId"], "123456789012345678")
+        self.assertEqual(
+            record["items"],
+            [
+                {
+                    "channel": "lab",
+                    "speaker": "藤波 香織",
+                    "at": "11/15 06:13",
+                    "quote": "明日の集合は9時です。",
+                    "read": "明日9時に集合するよう連絡している",
+                }
+            ],
+        )
+        self.assertIsInstance(
+            datetime.datetime.fromisoformat(record["postedAt"]), datetime.datetime
+        )
+        self.assertEqual(list(path.parent.glob("*.tmp")), [])
+
+    def test_digest_outbox_failure_keeps_the_run_and_does_not_repost(self):
+        self.run_a_posted_digest()
+        posts = []
+
+        def post_discord(content):
+            posts.append(content)
+            return "123456789012345678"
+
+        self.module.post_discord = post_discord
+        (self.module.STATE_DIR / "digest-outbox").write_text("not a directory")
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        self.assertEqual(len(posts), 1)
+        self.assertIn("digest outbox write failed", self.module.LOG.read_text())
+        state = json.loads(self.module.STATE.read_text())
+        self.assertTrue(state["cursors"]["C1"])
+        self.assertEqual(len(state["reported"]), 1)
+
+    def test_post_discord_returns_the_message_id(self):
+        self.module.env_value = lambda name: "test-token"
+        requests = []
+
+        def urlopen(request, timeout=None):
+            requests.append(request)
+            return FakeDiscordResponse(b'{"id": "123456789012345678"}')
+
+        with mock.patch("urllib.request.urlopen", urlopen):
+            message_id = self.module.post_discord("hello")
+
+        self.assertEqual(message_id, "123456789012345678")
+        self.assertEqual(
+            requests[0].full_url,
+            f"https://discord.com/api/v10/channels/{self.module.DISCORD_CHANNEL_ID}/messages",
+        )
+
+    def test_post_discord_without_a_readable_id_returns_empty(self):
+        self.module.env_value = lambda name: "test-token"
+
+        for body in (b"", b"{}", b"not json"):
+            with self.subTest(body=body):
+                with mock.patch(
+                    "urllib.request.urlopen", lambda request, timeout=None: FakeDiscordResponse(body)
+                ):
+                    self.assertEqual(self.module.post_discord("hello"), "")
+
+        self.assertIn("message id was unreadable", self.module.LOG.read_text())
+
+    def test_run_without_a_message_id_keeps_the_run_and_writes_no_outbox(self):
+        self.run_a_posted_digest()
+        posts = []
+
+        def post_discord(content):
+            posts.append(content)
+            return ""
+
+        self.module.post_discord = post_discord
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        self.assertEqual(len(posts), 1)
+        self.assertFalse((self.module.STATE_DIR / "digest-outbox").exists())
+        self.assertIn("digest outbox skipped (no message id)", self.module.LOG.read_text())
+        state = json.loads(self.module.STATE.read_text())
+        self.assertTrue(state["cursors"]["C1"])
+        self.assertEqual(len(state["reported"]), 1)
 
 
 if __name__ == "__main__":

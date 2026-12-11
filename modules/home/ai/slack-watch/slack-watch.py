@@ -15,7 +15,9 @@ Python standard library is used.
 
 from __future__ import annotations
 
+import datetime
 import json
+import os
 import re
 import pathlib
 import sys
@@ -89,13 +91,14 @@ SYSTEM_PROMPT = """あなたは研究室Slackの新着を読み、持ち主に�
 選ばない: 雑談、相づち、お礼、スタンプ、近況報告だけのもの、既に周知済みの内容、botの定期通知、内容のないメッセージ。
 
 出力はJSONのみ。前後に文章を書かない。
-{"items":[{"channel":"チャンネル名","speaker":"発言者","at":"MM/DD HH:MM","quote":"本文から要点の一文をそのまま抜き出す(80字以内)","read":"何の話で相手が何を求めているか(70字以内)","action":"持ち主がやること(30字以内、なければ空)"}],"other":選ばなかった件数}
+{"items":[{"channel":"チャンネル名","speaker":"発言者","at":"MM/DD HH:MM","quote":"本文から要点の一文をそのまま抜き出す(80字以内)","read":"相手が何をしてほしいか(1行、70字以内)"}],"other":選ばなかった件数}
 
 規則:
 - `DM:名前` と `グループDM:名前` は自分宛のダイレクトメッセージ。返信や行動を求められているものは必ず items に入れ、channel にはそのラベルをそのまま書く。
 - quote は原文をそのまま抜き出す。要約・言い換え・敬体の統一をしない。長い本文なら要点の一文だけを切り出す。
+- quote の行頭に > や >> を付けない。引用の記号は表示側で付ける。
 - speaker と at は渡された行の発言者名と MM/DD HH:MM をそのまま使う。
-- read は引用を読まなくても話が分かるように、誰が誰に何を求めているのかを書く。
+- read は相手が何をしてほしいかを1行で書く。誰が動くかを推測して補わない。
 - 推測で補わない。書かれていない意図を足さない。
 - 日時・人名・教室名・数値・締切は正確に残す。
 - 文末に `。` を付けない。体言止めか短い言い切りにする。
@@ -516,7 +519,7 @@ def collect(conversations: list[dict], cursors: dict[str, str], oldest: str | No
     return found, updated
 
 
-def post_discord(content: str) -> None:
+def post_discord(content: str) -> str:
     token = env_value("DISCORD_BOT_TOKEN")
     if not token:
         raise RuntimeError("DISCORD_BOT_TOKEN not found in klein/.env")
@@ -533,6 +536,40 @@ def post_discord(content: str) -> None:
     with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
         if response.status >= 300:
             raise RuntimeError(f"discord post failed: {response.status}")
+        try:
+            return str(json.load(response)["id"])
+        except Exception as error:
+            log(f"discord post succeeded but the message id was unreadable ({error})")
+            return ""
+
+
+def write_digest_outbox(digest: dict, message_id: str) -> pathlib.Path:
+    items = []
+    for item in digest["items"]:
+        record = {
+            "channel": item.get("channel", ""),
+            "speaker": item.get("speaker", ""),
+            "at": item.get("at", ""),
+            "quote": item.get("quote", ""),
+        }
+        if item.get("read"):
+            record["read"] = item["read"]
+        items.append(record)
+    payload = {
+        "version": 1,
+        "postedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "discordChannelId": DISCORD_CHANNEL_ID,
+        "discordMessageId": message_id,
+        "items": items,
+    }
+    directory = STATE_DIR / "digest-outbox"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{message_id}.json"
+    temporary = path.with_name(f"{path.name}.tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    temporary.chmod(0o600)
+    os.replace(temporary, path)
+    return path
 
 
 # ---------------------------------------------------------------- summarising
@@ -642,7 +679,6 @@ def build_digest(messages: list[dict]) -> dict:
                 "at": shorten(item.get("at"), 16),
                 "quote": quote,
                 "read": shorten(item.get("read"), 90),
-                "action": shorten(item.get("action"), 40),
             }
         )
         if len(items) >= MAX_ITEMS:
@@ -656,27 +692,37 @@ def format_report(digest: dict, total: int) -> str:
     lines = [f"研究室Slack、新着{total}件。{len(items)}件だけ拾う。"]
     for item in items:
         channel = item.get("channel") or ""
-        if channel:
-            head = channel if is_direct_label(channel) else f"#{channel}"
+        if is_direct_label(channel):
+            place = "DMで" if channel.startswith("DM:") else "グループDMで"
+        elif channel:
+            place = f"#{channel}で"
         else:
-            head = ""
-        who = " ".join(part for part in (item.get("speaker"), item.get("at")) if part)
-        title = "　".join(part for part in (head, who) if part)
+            place = "Slackで"
+        speaker = item.get("speaker") or ""
+        at = item.get("at") or ""
+        if speaker and at:
+            subject = f"{speaker}が{at}に"
+        elif speaker:
+            subject = f"{speaker}が"
+        elif at:
+            subject = f"{at}に"
+        else:
+            subject = ""
+        quote = " ".join(
+            cleaned
+            for line in item["quote"].splitlines()
+            if (cleaned := re.sub(r"^(?:\s*[>＞])+\s*", "", line).strip())
+        )
+        paragraph = f"{place}、{subject}「{quote}」と書いている。"
+        read = (item.get("read") or "").strip().rstrip("。")
+        if read:
+            paragraph += f"{read}。"
         lines.append("")
-        if title:
-            lines.append(f"■ {title}")
-        for quote_line in item["quote"].splitlines():
-            quote_line = quote_line.strip()
-            if quote_line:
-                lines.append(f"> {quote_line}")
-        if item.get("read"):
-            lines.append(item["read"])
-        if item.get("action"):
-            lines.append(f"対応: {item['action']}")
+        lines.append(paragraph)
     rest = max(total - len(items), 0)
     if rest:
         lines.append("")
-        lines.append(f"残り{rest}件は雑談か連絡済み")
+        lines.append(f"残り{rest}件は雑談か連絡済み。")
     return "\n".join(lines)
 
 
@@ -813,13 +859,20 @@ def cmd_run() -> int:
 
     if digest["items"]:
         try:
-            post_discord(format_report(digest, len(messages)))
+            message_id = post_discord(format_report(digest, len(messages)))
             log(f"run: reported {len(digest['items'])} of {len(messages)} messages")
         except Exception as error:
             state["pending"] = [message for message in messages if message.get("user") != REACTION_USER]
             save_state(state)
             log(f"run: discord post failed ({error}); {len(messages)} messages deferred")
             return 1
+        if message_id:
+            try:
+                write_digest_outbox(digest, message_id)
+            except Exception as error:
+                log(f"run: digest outbox write failed ({error})")
+        else:
+            log("run: digest outbox skipped (no message id)")
     else:
         log(f"run: {len(messages)} messages, nothing worth reporting")
 
