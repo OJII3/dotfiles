@@ -285,7 +285,19 @@ class SlackWatchTest(unittest.TestCase):
             }
         ]
         self.module.ask_llm = lambda system, user: json.dumps(
-            {"items": [{"channel": "DM:Kirari Goto", "gist": "資料が届いた", "why": "", "action": "確認する"}], "other": 0}
+            {
+                "items": [
+                    {
+                        "channel": "DM:Kirari Goto",
+                        "speaker": "Kirari Goto",
+                        "at": "11/15 06:13",
+                        "quote": "資料を送りました。確認してください。",
+                        "read": "送った資料の確認を求めている",
+                        "action": "資料を確認する",
+                    }
+                ],
+                "other": 0,
+            }
         )
 
         digest = self.module.build_digest(messages)
@@ -294,6 +306,77 @@ class SlackWatchTest(unittest.TestCase):
         self.assertEqual(digest["items"][0]["channel"], "DM:Kirari Goto")
         self.assertIn("DM:Kirari Goto", report)
         self.assertNotIn("#DM:", report)
+
+    def message(self, **overrides):
+        message = {
+            "channel_id": "C1",
+            "channel": "lab",
+            "kind": "channel",
+            "ts": "1700000000.000100",
+            "user": "藤波 香織",
+            "text": "明日の集合は9時です。遅れないでください。",
+            "thread": False,
+        }
+        message.update(overrides)
+        return message
+
+    def test_report_shows_speaker_verbatim_quote_and_needed_action(self):
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": "明日の集合は9時です。\n遅れないでください。",
+                        "read": "明日9時に集合するよう全員に連絡している",
+                        "action": "明日9時に集合する",
+                    }
+                ],
+                "other": 0,
+            }
+        )
+
+        digest = self.module.build_digest([self.message()])
+        report = self.module.format_report(digest, 1)
+
+        self.assertEqual(
+            report,
+            "\n".join(
+                [
+                    "研究室Slack、新着1件。1件だけ拾う。",
+                    "",
+                    "■ #lab　藤波 香織 11/15 06:13",
+                    "> 明日の集合は9時です。",
+                    "> 遅れないでください。",
+                    "明日9時に集合するよう全員に連絡している",
+                    "対応: 明日9時に集合する",
+                ]
+            ),
+        )
+
+    def test_digest_keeps_at_most_three_items(self):
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": f"{index}件目の連絡",
+                        "read": "確認を求めている",
+                        "action": "確認する",
+                    }
+                    for index in range(4)
+                ],
+                "other": 0,
+            }
+        )
+
+        digest = self.module.build_digest([self.message()])
+
+        self.assertEqual(len(digest["items"]), 3)
+        self.assertEqual([item["quote"] for item in digest["items"]], ["0件目の連絡", "1件目の連絡", "2件目の連絡"])
 
     def test_prompt_marks_direct_messages_and_keeps_them_in_scope(self):
         captured = {}

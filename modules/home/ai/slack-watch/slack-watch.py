@@ -58,10 +58,10 @@ IGNORED_CHANNELS = {"27_abc"}
 LLM_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions"
 LLM_MODEL = "deepseek-v4.1-flash"
 LLM_TIMEOUT = 90
-MAX_ITEMS = 2
+MAX_ITEMS = 3
 KEEP_REPORTED = 500
 MAX_PENDING = 300
-MAX_PROMPT_CHARS = 260
+MAX_PROMPT_CHARS = 500
 REACTION_WINDOW = 7 * 86400
 MAX_REACTION_WATCH = 120
 REACTION_EXCERPT_CHARS = 60
@@ -83,19 +83,22 @@ REACTION_GLYPHS = {
     "warning": "⚠️",
 }
 
-SYSTEM_PROMPT = """あなたは研究室Slackの監視役。新着メッセージを読み、持ち主に知らせる価値があるものだけを最大2件選び、日本語で自分の言葉に直して報告する。
+SYSTEM_PROMPT = """あなたは研究室Slackの新着を読み、持ち主に知らせる価値があるものだけを最大3件選んで日本語で報告する監視役。
 
 選ぶ: 締切・提出物・日程や教室の変更・集合時間・役割や担当の割り当て・自分の研究や発表に影響する決定・返答や行動を求められている連絡・論文や実験に関する重要な連絡。
 選ばない: 雑談、相づち、お礼、スタンプ、近況報告だけのもの、既に周知済みの内容、botの定期通知、内容のないメッセージ。
 
 出力はJSONのみ。前後に文章を書かない。
-{"items":[{"channel":"チャンネル名","gist":"何が起きたか(60字以内)","why":"なぜ重要か(30字以内、なければ空)","action":"必要な行動(25字以内、なければ空)"}],"other":選ばなかった件数}
+{"items":[{"channel":"チャンネル名","speaker":"発言者","at":"MM/DD HH:MM","quote":"本文から要点の一文をそのまま抜き出す(80字以内)","read":"何の話で相手が何を求めているか(70字以内)","action":"持ち主がやること(30字以内、なければ空)"}],"other":選ばなかった件数}
 
 規則:
 - `DM:名前` と `グループDM:名前` は自分宛のダイレクトメッセージ。返信や行動を求められているものは必ず items に入れ、channel にはそのラベルをそのまま書く。
-- 原文の文をそのまま写さない。要点を自分の文で書き直す。固有の言い回しを持ち込まない。
-- 日時・人名・教室名・数値・締切は正確に残す。
+- quote は原文をそのまま抜き出す。要約・言い換え・敬体の統一をしない。長い本文なら要点の一文だけを切り出す。
+- speaker と at は渡された行の発言者名と MM/DD HH:MM をそのまま使う。
+- read は引用を読まなくても話が分かるように、誰が誰に何を求めているのかを書く。
 - 推測で補わない。書かれていない意図を足さない。
+- 日時・人名・教室名・数値・締切は正確に残す。
+- 文末に `。` を付けない。体言止めか短い言い切りにする。
 - 重要度が低いと判断したら items を空配列にしてよい。無理に埋めない。
 - `[リアクション: ...]` は投稿の後に付いた反応。依頼には ✅ や 👀 で返事が来ることがあり、自分の投稿へのリアクションは「対応済み・確認済み」を意味するので、相手の返事を待っているときは重要。"""
 
@@ -590,6 +593,12 @@ def shorten(text: object, limit: int) -> str:
     return value if len(value) <= limit else value[: limit - 1] + "…"
 
 
+def shorten_quote(text: object, limit: int) -> str:
+    lines = [shorten(line, limit) for line in str(text or "").splitlines()]
+    joined = "\n".join(line for line in lines if line)
+    return joined if len(joined) <= limit else joined[: limit - 1] + "…"
+
+
 def resolve_label(channel: str, labels: set[str]) -> str:
     if channel in labels:
         return channel
@@ -623,15 +632,17 @@ def build_digest(messages: list[dict]) -> dict:
         if not isinstance(item, dict):
             continue
         channel = shorten(item.get("channel"), 64).lstrip("#")
-        gist = shorten(item.get("gist"), 90)
-        if not gist:
+        quote = shorten_quote(item.get("quote"), 100)
+        if not quote:
             continue
         items.append(
             {
                 "channel": resolve_label(channel, labels),
-                "gist": gist,
-                "why": shorten(item.get("why"), 40),
-                "action": shorten(item.get("action"), 35),
+                "speaker": shorten(item.get("speaker"), 40),
+                "at": shorten(item.get("at"), 16),
+                "quote": quote,
+                "read": shorten(item.get("read"), 90),
+                "action": shorten(item.get("action"), 40),
             }
         )
         if len(items) >= MAX_ITEMS:
@@ -642,20 +653,30 @@ def build_digest(messages: list[dict]) -> dict:
 
 def format_report(digest: dict, total: int) -> str:
     items = digest["items"]
-    lines = [f"研究室Slack、新着{total}件。要るのは{len(items)}件。", ""]
+    lines = [f"研究室Slack、新着{total}件。{len(items)}件だけ拾う。"]
     for item in items:
-        head = ""
-        if item.get("channel"):
-            label = item["channel"] if is_direct_label(item["channel"]) else f"#{item['channel']}"
-            head = f"{label}　"
-        lines.append(f"・{head}{item['gist']}")
-        extra = "／".join(part for part in (item.get("why"), item.get("action")) if part)
-        if extra:
-            lines.append(f"　{extra}")
+        channel = item.get("channel") or ""
+        if channel:
+            head = channel if is_direct_label(channel) else f"#{channel}"
+        else:
+            head = ""
+        who = " ".join(part for part in (item.get("speaker"), item.get("at")) if part)
+        title = "　".join(part for part in (head, who) if part)
+        lines.append("")
+        if title:
+            lines.append(f"■ {title}")
+        for quote_line in item["quote"].splitlines():
+            quote_line = quote_line.strip()
+            if quote_line:
+                lines.append(f"> {quote_line}")
+        if item.get("read"):
+            lines.append(item["read"])
+        if item.get("action"):
+            lines.append(f"対応: {item['action']}")
     rest = max(total - len(items), 0)
     if rest:
         lines.append("")
-        lines.append(f"残り{rest}件は読み飛ばして構わない。")
+        lines.append(f"残り{rest}件は雑談か連絡済み")
     return "\n".join(lines)
 
 
