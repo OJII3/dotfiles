@@ -6,7 +6,7 @@
 # - enable 連動: cfg.enable と cfg.<tool>.enable が true のツールにのみリンクする。
 # - 出し分け: 各スキルは tools = [ ... ] で対象ツールを限定できる(既定は全ツール)。
 #
-# 注: opencode / agy は skills/ 機構ではなく独自のプラグイン/拡張機構を持つため、
+# 注: opencode は skills/ 機構ではなく独自のプラグイン機構を持つため、
 #     skillDirs には含めない。
 {
   inputs,
@@ -31,6 +31,7 @@ let
     claude = ".claude/skills";
     codex = ".codex/skills";
     agy = ".gemini/config/skills";
+    pi = ".pi/agent/skills";
   };
 
   # ディレクトリ直下のサブディレクトリ名一覧
