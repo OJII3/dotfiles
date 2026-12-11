@@ -10,25 +10,31 @@ let
 in
 {
   config = lib.mkIf cfg.common.enable {
-    home.packages = with pkgs; [
-      # TODO: openldap ビルド失敗のため一時的に無効化
-      # (bottles.override { removeWarningPopup = true; })
-      discord
-      figma-linux
-      gimp
-      hunspell
-      inkscape-with-extensions
-      mission-center
-      moonlight-qt
-      mpv
-      p7zip
-      slack
-      unityhub
-      vlc
-      # voicevox
-      pkgs.blender
-      pkgs-stable.parsec-bin
-    ];
+    home.packages =
+      with pkgs;
+      [
+        # TODO: openldap ビルド失敗のため一時的に無効化
+        # (bottles.override { removeWarningPopup = true; })
+        discord
+        figma-linux
+        gimp
+        hunspell
+        inkscape-with-extensions
+        mission-center
+        moonlight-qt
+        mpv
+        p7zip
+        slack
+        unityhub
+        vlc
+        # voicevox
+        pkgs.blender
+        pkgs-stable.parsec-bin
+      ]
+      # PureRef は x86_64-linux のみ配布されている
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
+        (pkgs.callPackage ../../../packages/pureref.nix { })
+      ];
 
     # 非 NixOS (Ubuntu 等) では Nix store 内の Electron/Chromium アプリが
     # SUID sandbox を使えない。AppArmor の unprivileged userns 制限を解除する
