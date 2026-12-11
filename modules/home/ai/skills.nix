@@ -31,7 +31,6 @@ let
     claude = ".claude/skills";
     codex = ".codex/skills";
     agy = ".gemini/config/skills";
-    pi = ".pi/agent/skills";
   };
 
   # ディレクトリ直下のサブディレクトリ名一覧
