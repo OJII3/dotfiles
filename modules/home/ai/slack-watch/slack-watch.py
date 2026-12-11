@@ -91,13 +91,14 @@ SYSTEM_PROMPT = """あなたは研究室Slackの新着を読み、持ち主に�
 選ばない: 雑談、相づち、お礼、スタンプ、近況報告だけのもの、既に周知済みの内容、botの定期通知、内容のないメッセージ。
 
 出力はJSONのみ。前後に文章を書かない。
-{"items":[{"channel":"チャンネル名","speaker":"発言者","at":"MM/DD HH:MM","quote":"本文から要点の一文をそのまま抜き出す(80字以内)","read":"何の話で相手が何を求めているか(70字以内)","action":"持ち主がやること(30字以内、なければ空)"}],"other":選ばなかった件数}
+{"items":[{"channel":"チャンネル名","speaker":"発言者","at":"MM/DD HH:MM","quote":"本文から要点の一文をそのまま抜き出す(80字以内)","read":"相手が何をしてほしいか(1行、70字以内)"}],"other":選ばなかった件数}
 
 規則:
 - `DM:名前` と `グループDM:名前` は自分宛のダイレクトメッセージ。返信や行動を求められているものは必ず items に入れ、channel にはそのラベルをそのまま書く。
 - quote は原文をそのまま抜き出す。要約・言い換え・敬体の統一をしない。長い本文なら要点の一文だけを切り出す。
+- quote の行頭に > や >> を付けない。引用の記号は表示側で付ける。
 - speaker と at は渡された行の発言者名と MM/DD HH:MM をそのまま使う。
-- read は引用を読まなくても話が分かるように、誰が誰に何を求めているのかを書く。
+- read は相手が何をしてほしいかを1行で書く。誰が動くかを推測して補わない。
 - 推測で補わない。書かれていない意図を足さない。
 - 日時・人名・教室名・数値・締切は正確に残す。
 - 文末に `。` を付けない。体言止めか短い言い切りにする。
@@ -551,9 +552,8 @@ def write_digest_outbox(digest: dict, message_id: str) -> pathlib.Path:
             "at": item.get("at", ""),
             "quote": item.get("quote", ""),
         }
-        for key in ("read", "action"):
-            if item.get(key):
-                record[key] = item[key]
+        if item.get("read"):
+            record["read"] = item["read"]
         items.append(record)
     payload = {
         "version": 1,
@@ -679,7 +679,6 @@ def build_digest(messages: list[dict]) -> dict:
                 "at": shorten(item.get("at"), 16),
                 "quote": quote,
                 "read": shorten(item.get("read"), 90),
-                "action": shorten(item.get("action"), 40),
             }
         )
         if len(items) >= MAX_ITEMS:
@@ -702,14 +701,12 @@ def format_report(digest: dict, total: int) -> str:
         lines.append("")
         if title:
             lines.append(f"■ {title}")
-        for quote_line in item["quote"].splitlines():
-            quote_line = quote_line.strip()
+        for source_line in item["quote"].splitlines():
+            quote_line = re.sub(r"^(?:\s*[>＞])+\s*", "", source_line).strip()
             if quote_line:
                 lines.append(f"> {quote_line}")
         if item.get("read"):
             lines.append(item["read"])
-        if item.get("action"):
-            lines.append(f"対応: {item['action']}")
     rest = max(total - len(items), 0)
     if rest:
         lines.append("")

@@ -310,7 +310,6 @@ class SlackWatchTest(unittest.TestCase):
                         "at": "11/15 06:13",
                         "quote": "資料を送りました。確認してください。",
                         "read": "送った資料の確認を求めている",
-                        "action": "資料を確認する",
                     }
                 ],
                 "other": 0,
@@ -321,6 +320,7 @@ class SlackWatchTest(unittest.TestCase):
         report = self.module.format_report(digest, len(messages))
 
         self.assertEqual(digest["items"][0]["channel"], "DM:Kirari Goto")
+        self.assertNotIn("action", digest["items"][0])
         self.assertIn("DM:Kirari Goto", report)
         self.assertNotIn("#DM:", report)
 
@@ -337,7 +337,7 @@ class SlackWatchTest(unittest.TestCase):
         message.update(overrides)
         return message
 
-    def test_report_shows_speaker_verbatim_quote_and_needed_action(self):
+    def test_report_shows_speaker_verbatim_quote_and_what_the_sender_wants(self):
         self.module.ask_llm = lambda system, user: json.dumps(
             {
                 "items": [
@@ -346,8 +346,7 @@ class SlackWatchTest(unittest.TestCase):
                         "speaker": "藤波 香織",
                         "at": "11/15 06:13",
                         "quote": "明日の集合は9時です。\n遅れないでください。",
-                        "read": "明日9時に集合するよう全員に連絡している",
-                        "action": "明日9時に集合する",
+                        "read": "明日9時に集合してほしい",
                     }
                 ],
                 "other": 0,
@@ -357,6 +356,7 @@ class SlackWatchTest(unittest.TestCase):
         digest = self.module.build_digest([self.message()])
         report = self.module.format_report(digest, 1)
 
+        self.assertNotIn("action", digest["items"][0])
         self.assertEqual(
             report,
             "\n".join(
@@ -366,11 +366,38 @@ class SlackWatchTest(unittest.TestCase):
                     "■ #lab　藤波 香織 11/15 06:13",
                     "> 明日の集合は9時です。",
                     "> 遅れないでください。",
-                    "明日9時に集合するよう全員に連絡している",
-                    "対応: 明日9時に集合する",
+                    "明日9時に集合してほしい",
                 ]
             ),
         )
+        self.assertNotIn("対応:", report)
+
+    def test_report_flattens_nested_quote_markers(self):
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": "> 元の連絡\n>> さらに引用\n> > 三重引用\n＞ 全角引用",
+                        "read": "内容の確認を求めている",
+                    }
+                ],
+                "other": 0,
+            }
+        )
+
+        report = self.module.format_report(self.module.build_digest([self.message()]), 1)
+        quoted = [line for line in report.splitlines() if line.startswith(">")]
+
+        self.assertEqual(
+            quoted,
+            ["> 元の連絡", "> さらに引用", "> 三重引用", "> 全角引用"],
+        )
+        for line in report.splitlines():
+            self.assertFalse(line.startswith(">>"))
+            self.assertNotIn("> >", line)
 
     def test_digest_keeps_at_most_three_items(self):
         self.module.ask_llm = lambda system, user: json.dumps(
@@ -382,7 +409,6 @@ class SlackWatchTest(unittest.TestCase):
                         "at": "11/15 06:13",
                         "quote": f"{index}件目の連絡",
                         "read": "確認を求めている",
-                        "action": "確認する",
                     }
                     for index in range(4)
                 ],
@@ -710,7 +736,6 @@ class SlackWatchTest(unittest.TestCase):
                         "at": "11/15 06:13",
                         "quote": "明日の集合は9時です。",
                         "read": "明日9時に集合するよう連絡している",
-                        "action": "明日9時に集合する",
                     }
                 ],
                 "other": 0,
@@ -738,7 +763,6 @@ class SlackWatchTest(unittest.TestCase):
                     "at": "11/15 06:13",
                     "quote": "明日の集合は9時です。",
                     "read": "明日9時に集合するよう連絡している",
-                    "action": "明日9時に集合する",
                 }
             ],
         )
