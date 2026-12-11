@@ -8,7 +8,7 @@
   ],
   "agents": {
     "explore": {
-      "model": "mistral/deepseek-v4-1-flash-1017",
+      "model": "opencode-go/deepseek-v4.1-flash",
     },
   },
   "mcp": {

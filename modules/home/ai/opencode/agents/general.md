@@ -1,7 +1,7 @@
 ---
 description: fast, cheap model agents for most implementatioin tasks.
 mode: subagent
-model: mistral/deepseek-v4-1-flash-1017
+model: opencode-go/deepseek-v4.1-flash
 permission:
     edit: allow
     bash: allow
