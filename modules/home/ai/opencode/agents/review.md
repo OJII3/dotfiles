@@ -1,7 +1,7 @@
 ---
 description: Expensive but smarter agents for reviewing
 mode: subagent
-model: mistral/deepseek-v4-1-flash-1017
+model: opencode-go/deepseek-v4.1-flash
 permission:
     bash: allow
     edit: allow
