@@ -15,7 +15,9 @@ Python standard library is used.
 
 from __future__ import annotations
 
+import datetime
 import json
+import os
 import re
 import pathlib
 import sys
@@ -516,7 +518,7 @@ def collect(conversations: list[dict], cursors: dict[str, str], oldest: str | No
     return found, updated
 
 
-def post_discord(content: str) -> None:
+def post_discord(content: str) -> str:
     token = env_value("DISCORD_BOT_TOKEN")
     if not token:
         raise RuntimeError("DISCORD_BOT_TOKEN not found in klein/.env")
@@ -533,6 +535,37 @@ def post_discord(content: str) -> None:
     with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
         if response.status >= 300:
             raise RuntimeError(f"discord post failed: {response.status}")
+        return str(json.load(response)["id"])
+
+
+def write_digest_outbox(digest: dict, message_id: str) -> pathlib.Path:
+    items = []
+    for item in digest["items"]:
+        record = {
+            "channel": item.get("channel", ""),
+            "speaker": item.get("speaker", ""),
+            "at": item.get("at", ""),
+            "quote": item.get("quote", ""),
+        }
+        for key in ("read", "action"):
+            if item.get(key):
+                record[key] = item[key]
+        items.append(record)
+    payload = {
+        "version": 1,
+        "postedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "discordChannelId": DISCORD_CHANNEL_ID,
+        "discordMessageId": message_id,
+        "items": items,
+    }
+    directory = STATE_DIR / "digest-outbox"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{message_id}.json"
+    temporary = path.with_name(f"{path.name}.tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    temporary.chmod(0o600)
+    os.replace(temporary, path)
+    return path
 
 
 # ---------------------------------------------------------------- summarising
@@ -813,13 +846,17 @@ def cmd_run() -> int:
 
     if digest["items"]:
         try:
-            post_discord(format_report(digest, len(messages)))
+            message_id = post_discord(format_report(digest, len(messages)))
             log(f"run: reported {len(digest['items'])} of {len(messages)} messages")
         except Exception as error:
             state["pending"] = [message for message in messages if message.get("user") != REACTION_USER]
             save_state(state)
             log(f"run: discord post failed ({error}); {len(messages)} messages deferred")
             return 1
+        try:
+            write_digest_outbox(digest, message_id)
+        except Exception as error:
+            log(f"run: digest outbox write failed ({error})")
     else:
         log(f"run: {len(messages)} messages, nothing worth reporting")
 

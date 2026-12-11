@@ -6,12 +6,14 @@ Run with: python3 modules/home/ai/slack-watch/slack-watch_test.py
 
 from __future__ import annotations
 
+import datetime
 import importlib.util
 import json
 import pathlib
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).with_name("slack-watch.py")
 
@@ -665,6 +667,118 @@ class SlackWatchTest(unittest.TestCase):
         state = json.loads(self.module.STATE.read_text())
         self.assertIn(key, state["reactions"])
         self.assertIn("reactions.get failed", self.module.LOG.read_text())
+
+    # ----------------------------------------------------------- digest outbox
+
+    def run_a_posted_digest(self):
+        now = time.time()
+        fake = FakeSlack(
+            [[{"id": "C1", "name": "lab"}]],
+            users={"U2": "藤波 香織"},
+            history={
+                "C1": [
+                    {
+                        "ts": f"{now - 60:.6f}",
+                        "user": "U2",
+                        "text": "明日の集合は9時です。",
+                    }
+                ]
+            },
+        )
+        self.module.api = fake
+        self.module.ask_llm = lambda system, user: json.dumps(
+            {
+                "items": [
+                    {
+                        "channel": "lab",
+                        "speaker": "藤波 香織",
+                        "at": "11/15 06:13",
+                        "quote": "明日の集合は9時です。",
+                        "read": "明日9時に集合するよう連絡している",
+                        "action": "明日9時に集合する",
+                    }
+                ],
+                "other": 0,
+            }
+        )
+
+    def test_run_writes_the_digest_record_with_the_posted_message_id(self):
+        self.run_a_posted_digest()
+        self.module.post_discord = lambda content: "123456789012345678"
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        path = self.module.STATE_DIR / "digest-outbox" / "123456789012345678.json"
+        self.assertTrue(path.exists())
+        record = json.loads(path.read_text())
+        self.assertEqual(record["version"], 1)
+        self.assertEqual(record["discordChannelId"], self.module.DISCORD_CHANNEL_ID)
+        self.assertEqual(record["discordMessageId"], "123456789012345678")
+        self.assertEqual(
+            record["items"],
+            [
+                {
+                    "channel": "lab",
+                    "speaker": "藤波 香織",
+                    "at": "11/15 06:13",
+                    "quote": "明日の集合は9時です。",
+                    "read": "明日9時に集合するよう連絡している",
+                    "action": "明日9時に集合する",
+                }
+            ],
+        )
+        self.assertIsInstance(
+            datetime.datetime.fromisoformat(record["postedAt"]), datetime.datetime
+        )
+        self.assertEqual(list(path.parent.glob("*.tmp")), [])
+
+    def test_digest_outbox_failure_keeps_the_run_and_does_not_repost(self):
+        self.run_a_posted_digest()
+        posts = []
+
+        def post_discord(content):
+            posts.append(content)
+            return "123456789012345678"
+
+        self.module.post_discord = post_discord
+        (self.module.STATE_DIR / "digest-outbox").write_text("not a directory")
+
+        self.assertEqual(self.module.cmd_run(), 0)
+
+        self.assertEqual(len(posts), 1)
+        self.assertIn("digest outbox write failed", self.module.LOG.read_text())
+        state = json.loads(self.module.STATE.read_text())
+        self.assertTrue(state["cursors"]["C1"])
+        self.assertEqual(len(state["reported"]), 1)
+
+    def test_post_discord_returns_the_message_id(self):
+        self.module.env_value = lambda name: "test-token"
+        requests = []
+
+        class FakeResponse:
+            status = 200
+
+            def read(self, *args):
+                return b'{"id": "123456789012345678"}'
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def urlopen(request, timeout=None):
+            requests.append(request)
+            return FakeResponse()
+
+        with mock.patch("urllib.request.urlopen", urlopen):
+            message_id = self.module.post_discord("hello")
+
+        self.assertEqual(message_id, "123456789012345678")
+        self.assertEqual(
+            requests[0].full_url,
+            f"https://discord.com/api/v10/channels/{self.module.DISCORD_CHANNEL_ID}/messages",
+        )
 
 
 if __name__ == "__main__":
