@@ -23,10 +23,12 @@ in
         mission-center
         moonlight-qt
         mpv
+        noto-fonts-color-emoji
         p7zip
         slack
         unityhub
         vlc
+        xdg-utils
         # voicevox
         pkgs.blender
         pkgs-stable.parsec-bin
@@ -35,6 +37,26 @@ in
       ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
         (pkgs.callPackage ../../../packages/pureref.nix { })
       ];
+
+    xdg = {
+      enable = true;
+      mimeApps = {
+        enable = true;
+        defaultApplications =
+          let
+            browserDesktopFile =
+              if config.dot.home.desktop.browser.vivaldi.enable then
+                "vivaldi-stable.desktop"
+              else
+                "firefox.desktop";
+          in
+          {
+            "text/html" = [ browserDesktopFile ];
+            "x-scheme-handler/http" = [ browserDesktopFile ];
+            "x-scheme-handler/https" = [ browserDesktopFile ];
+          };
+      };
+    };
 
     # 非 NixOS (Ubuntu 等) では Nix store 内の Electron/Chromium アプリが
     # SUID sandbox を使えない。AppArmor の unprivileged userns 制限を解除する
