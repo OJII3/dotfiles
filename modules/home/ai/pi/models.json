@@ -1,0 +1,27 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    // 別ホストの GPU 機で llama.cpp が待ち受ける。Cloudflare WARP 経由でのみ到達できる。
+    "strata": {
+      "name": "Strata (WARP)",
+      "baseUrl": "http://100.96.0.5:18080/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "authHeader": true,
+      "models": [
+        {
+          "id": "qwen4-35b-a3b-ud-iq4_xs",
+          "name": "Qwen4 35B A3B",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 131072,
+          "maxTokens": 32000,
+          "compat": {
+            "thinkingFormat": "qwen-chat-template",
+            "maxTokensField": "max_tokens"
+          }
+        }
+      ]
+    }
+  }
+}
