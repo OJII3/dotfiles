@@ -6,6 +6,34 @@
     // Langfuse の Ingestion が使用量上限超過で 403 になるため無効化中。再有効化するときはこの行を戻す。
     // "@langfuse/opencode-observability-plugin@0.7.0"
   ],
+  // 別ホストの GPU 機で llama.cpp が待ち受ける。Cloudflare WARP 経由でのみ到達できる。
+  "providers": {
+    "strata": {
+      "name": "Strata (WARP)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://100.96.0.5:18080/v1",
+        "apiKey": "local",
+      },
+      "models": {
+        "qwen4-35b-a3b-ud-iq4_xs": {
+          "name": "Qwen4 35B A3B",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content",
+          },
+          "limit": {
+            "context": 131072,
+            "output": 32000,
+          },
+        },
+      },
+    },
+  },
   "agents": {
     "explore": {
       "model": "opencode-go/deepseek-v4.1-flash",
