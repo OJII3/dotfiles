@@ -28,7 +28,7 @@
       fcitx5.enable = true;
       kanata.enable = true;
       theme.enable = true;
-      browser.vivaldi.enable = true;
+      browser.vivaldi.enable = false;
     };
 
     # Terminal
