@@ -44,11 +44,7 @@ in
         enable = true;
         defaultApplications =
           let
-            browserDesktopFile =
-              if config.dot.home.desktop.browser.vivaldi.enable then
-                "vivaldi-stable.desktop"
-              else
-                "firefox.desktop";
+            browserDesktopFile = "google-chrome.desktop";
           in
           {
             "text/html" = [ browserDesktopFile ];
