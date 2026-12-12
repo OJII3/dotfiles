@@ -5,15 +5,19 @@
 - Do not commit main branch directly except for when explicitly asked to do so. Use a feature branch instead.
 - When instructed to merge a PR, squash-merge it and delete the branch locally and remotely.
 
-## Context Management
+## Context Management & Subagents
 
 **The main context holds the plan, decisions and summaries, not raw exploration. Guard it.**
 
-- Actively delegate to subagents instead of accumulating search results, file dumps and command output in the main context.
-- Delegate when a task involves broad or uncertain searching, reading many files, long command or CI logs, or independent implementation work. Keep it in the main context only when it is small or depends on context already there.
-- In T3 Code, delegate with `delegate_task`; use the provider-native subagent tool only when the child stays on your provider with default settings.
-- Write each subagent brief self-contained: goal, relevant paths, constraints, success criteria, and what to report. Ask for a concise summary, not raw logs or full file contents.
-- When delegating tasks to a subagent, do not select top-tier models such as Gemini Argon, GPT Astra, or Claude Fable.
+Use the `task` tool instead of running broad `grep`/`glob`/multi-file `read` or long command logs directly in the main context:
+
+- **`explore`**: Use first for codebase discovery, locating definitions/call sites, or reading 3+ unfamiliar files.
+- **`general`**: Use for independent implementation subtasks, parallelizable multi-file edits, or running/analyzing noisy test, build, or CI logs.
+- **`review`**: Optionally use to inspect non-trivial diffs for bugs, edge cases, or regressions before finishing.
+
+Keep work in the main context only when the exact 1–2 target files are already known, or the task is a quick edit/answer that depends directly on context already loaded.
+
+Write each `task` prompt self-contained: goal, relevant paths, constraints, success criteria, and what to report. Ask for a concise summary, not raw logs or full file contents.
 
 ## Writing GitHub Actions
 
@@ -79,6 +83,14 @@ For multi-step tasks, state a brief plan:
 ```
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+### Standard Workflow
+
+Follow this flow for code changes unless the task is a trivial 1-file edit whose target is already known:
+
+1. **Explore (`task` / `explore`)**: Locate relevant files, symbols, and existing patterns before reading many files in the main context.
+2. **Plan & Implement**: State a brief plan for multi-step tasks. Apply small/coupled edits directly, or delegate independent subtasks and noisy test/build runs to `task` (`general`).
+3. **Verify & Review**: Run tests/checks to confirm success criteria. Run `task` (`review`) on large or risky diffs when an extra check is warranted (optional).
 
 ## 4. Finishing Jobs
 
