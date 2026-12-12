@@ -1,5 +1,5 @@
 ---
-description: fast, cheap model agents for most implementatioin tasks.
+description: Fast, cheap agent for independent implementation subtasks, multi-file edits, and running noisy commands or tests.
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permission:
