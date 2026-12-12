@@ -51,13 +51,11 @@
 
     ai = {
       enable = true;
-      claude.enable = true;
       codex.enable = true;
       chatgpt.enable = true;
       agy.enable = true;
       opencode.enable = true;
-      orca.enable = false;
-      dsh.enable = true;
+      pi.enable = true;
       t3code = {
         enable = true;
         backgroundService = {
