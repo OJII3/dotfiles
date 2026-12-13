@@ -198,6 +198,22 @@ class SlackWatchTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in conversations], ["C1", "D1"])
         self.assertEqual(conversations[0]["label"], "general23")
 
+    def test_b3_26_channel_is_not_watched(self):
+        fake = FakeSlack(
+            [
+                [
+                    {"id": "CB3", "name": "b3_26", "is_member": True},
+                    {"id": "C1", "name": "general23", "is_member": True},
+                ],
+            ],
+        )
+        self.module.api = fake
+
+        conversations = self.module.conversation_list()
+
+        self.assertEqual([item["id"] for item in conversations], ["C1"])
+        self.assertEqual(conversations[0]["label"], "general23")
+
     def test_broken_conversations_list_surfaces_the_error(self):
         def failing(path, **params):
             return {"ok": False, "error": "invalid_auth"}
