@@ -34,11 +34,6 @@
       },
     },
   },
-  "agents": {
-    "explore": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-    },
-  },
   "mcp": {
     "onshape": {
       "type": "local",
