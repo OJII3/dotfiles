@@ -26,7 +26,6 @@ in
     ./orca
     ./pi
     ./skills.nix
-    ./slack-watch
     ./t3code
   ];
 
