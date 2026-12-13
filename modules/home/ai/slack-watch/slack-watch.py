@@ -55,7 +55,7 @@ DIRECT_LABEL_PREFIXES = ("DM:", "グループDM:")
 IGNORED_PEERS = {"USLACKBOT", "USLACK"}
 SYSTEM_AVATAR_MARKERS = ("slack_system_user", "slackbot")
 # 見なくてよいチャンネルは監視対象に入れない
-IGNORED_CHANNELS = {"27_abc"}
+IGNORED_CHANNELS = {"27_abc", "b3_26"}
 
 LLM_URL = "https://opencode.ai/inference/go/openai/v1/chat/completions"
 LLM_MODEL = "deepseek-v4.1-flash"
