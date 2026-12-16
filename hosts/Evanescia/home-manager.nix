@@ -73,7 +73,7 @@
     bitwarden.enable = true;
     network.enable = true;
     obsidian.enable = true;
-    vr.enable = true;
+    vr.wivrn.enable = true;
   };
 
   # snap 版 Bambu Studio は GTK の ibus IM モジュールを読み込むが、snap の

@@ -8,20 +8,26 @@ let
   cfg = config.dot.home;
 in
 {
-  config = lib.mkIf cfg.vr.enable {
-    # WiVRn: OpenXR streaming server for standalone headsets (Quest 3).
-    # USB接続時は `adb reverse tcp:9757 tcp:9757` で転送してから
-    # ヘッドセット側のWiVRnアプリを起動する（クライアントAPKは
-    # https://github.com/WiVRn/WiVRn/releases から対応バージョンを取得）。
-    home.packages = [
+  config = lib.mkIf (cfg.vr.enable || cfg.vr.wivrn.enable) {
+    assertions = [
+      {
+        assertion = !(cfg.vr.enable && cfg.vr.wivrn.enable);
+        message = "WiVRn manages openvrpaths.vrpath and conflicts with OpenComposite.";
+      }
+    ];
+    home.packages = lib.optionals cfg.vr.wivrn.enable [
       pkgs.wivrn
       pkgs.android-tools
+      (pkgs.writeShellScriptBin "blender-vr" ''
+        set -eu
+        adb -d reverse tcp:9757 tcp:9757
+        adb -d shell am start -a android.intent.action.VIEW -d wivrn+tcp://localhost org.meumeu.wivrn.github
+        # WiVRn rejects Blender's Wayland OpenGL binding.
+        exec blender --gpu-backend vulkan "$@"
+      '')
     ];
 
-    # active_runtime.json は wivrn-server 自身が管理する（ヘッドセット接続時に
-    # 登録し、切断時に解除する）。そのため先にヘッドセットを接続しておくこと
-    # （USB時は `adb reverse tcp:9757 tcp:9757`）。
-    systemd.user.services.wivrn = {
+    systemd.user.services.wivrn = lib.mkIf cfg.vr.wivrn.enable {
       Unit = {
         Description = "WiVRn OpenXR streaming server";
         After = [ "network.target" ];
@@ -33,7 +39,7 @@ in
       Install.WantedBy = [ "default.target" ];
     };
 
-    xdg.configFile."openvr/openvrpaths.vrpath".text = ''
+    xdg.configFile."openvr/openvrpaths.vrpath".text = lib.mkIf cfg.vr.enable ''
       {
         "config" :
         [

@@ -147,7 +147,8 @@ modules/home/
 | `kdewallet.enable` | KDE wallet 統合 |
 | `kdeconnect.enable` | KDE Connect |
 | `gnomeKeyring.enable` | GNOME Keyring |
-| `vr.enable` | VR サポート (WiVRn/OpenXR for Quest, OpenComposite for OpenVR) |
+| `vr.enable` | VR サポート (OpenComposite) |
+| `vr.wivrn.enable` | WiVRn と ADB。サーバーと同じ版の GitHub 版 WiVRn を Quest に入れ、USB 接続後に `blender-vr [ファイル]` で起動する。 |
 | `kopia.enable` | Kopia リポジトリサーバー (ユーザーサービス) |
 
 #### Kopia リポジトリサーバー (`dot.home.kopia`)
