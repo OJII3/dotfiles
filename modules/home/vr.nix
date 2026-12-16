@@ -23,9 +23,22 @@ in
         adb -d reverse tcp:9757 tcp:9757
         adb -d shell am start -a android.intent.action.VIEW -d wivrn+tcp://localhost org.meumeu.wivrn.github
         # WiVRn rejects Blender's Wayland OpenGL binding.
+        if command -v gamemoderun >/dev/null 2>&1; then
+          exec gamemoderun blender --gpu-backend vulkan "$@"
+        fi
         exec blender --gpu-backend vulkan "$@"
       '')
     ];
+
+    xdg.configFile."wivrn/config.json" = lib.mkIf cfg.vr.wivrn.enable {
+      text = builtins.toJSON {
+        bit-depth = 8;
+        encoder = {
+          encoder = "vaapi";
+          codec = "h264";
+        };
+      };
+    };
 
     systemd.user.services.wivrn = lib.mkIf cfg.vr.wivrn.enable {
       Unit = {
@@ -34,6 +47,7 @@ in
       };
       Service = {
         ExecStart = "${pkgs.wivrn}/bin/wivrn-server";
+        Nice = -10;
         Restart = "on-failure";
       };
       Install.WantedBy = [ "default.target" ];
