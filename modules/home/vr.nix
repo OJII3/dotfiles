@@ -18,13 +18,6 @@ in
     home.packages = lib.optionals cfg.vr.wivrn.enable [
       pkgs.wivrn
       pkgs.android-tools
-      (pkgs.writeShellScriptBin "blender-vr" ''
-        set -eu
-        adb -d reverse tcp:9757 tcp:9757
-        adb -d shell am start -a android.intent.action.VIEW -d wivrn+tcp://localhost org.meumeu.wivrn.github
-        # WiVRn rejects Blender's Wayland OpenGL binding.
-        exec blender --gpu-backend vulkan "$@"
-      '')
     ];
 
     xdg.configFile."wivrn/config.json" = lib.mkIf cfg.vr.wivrn.enable {
