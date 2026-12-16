@@ -30,8 +30,6 @@ in
         cmake
         python3
         gcc
-        rustc
-        cargo
         tree-sitter
         # MCP server dependencies -------------------------
         uv
@@ -41,9 +39,6 @@ in
         astro-language-server
         bash-language-server
         biome
-        (clang-tools.override {
-          enableLibcxx = true;
-        })
         cmake-language-server
         dockerfile-language-server
         efm-langserver
