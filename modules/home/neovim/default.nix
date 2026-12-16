@@ -47,8 +47,6 @@ in
         cmake-language-server
         dockerfile-language-server
         efm-langserver
-        haskell-language-server
-        haskellPackages.lsp
         hyprls
         lua-language-server
         marp-cli
@@ -72,7 +70,6 @@ in
         ty
         typescript-language-server
         typstyle
-        tinymist
         vim-language-server
         vscode-langservers-extracted
         yaml-language-server
