@@ -8,25 +8,65 @@ let
   cfg = config.dot.home;
 in
 {
-  config = lib.mkIf cfg.vr.enable {
-    xdg.configFile."openvr/openvrpaths.vrpath".text = ''
+  config = lib.mkIf (cfg.vr.enable || cfg.vr.wivrn.enable) {
+    assertions = [
       {
-        "config" :
-        [
-          "~/.local/share/Steam/config"
-        ],
-        "external_drivers" : null,
-        "jsonid" : "vrpathreg",
-        "log" :
-        [
-          "~/.local/share/Steam/logs"
-        ],
-        "runtime" :
-        [
-          "${pkgs.opencomposite}/lib/opencomposite"
-        ],
-        "version" : 1
+        assertion = !(cfg.vr.enable && cfg.vr.wivrn.enable);
+        message = "WiVRn manages openvrpaths.vrpath and conflicts with OpenComposite.";
       }
-    '';
+    ];
+    home.packages = lib.optionals cfg.vr.wivrn.enable [
+      pkgs.wivrn
+      pkgs.android-tools
+    ];
+
+    xdg.configFile."wivrn/config.json" = lib.mkIf cfg.vr.wivrn.enable {
+      text = builtins.toJSON {
+        bit-depth = 8;
+        encoder = {
+          encoder = "vaapi";
+          codec = "h265";
+          options = {
+            rc_mode = "CBR";
+          };
+        };
+      };
+    };
+
+    systemd.user.services.wivrn = lib.mkIf cfg.vr.wivrn.enable {
+      Unit = {
+        Description = "WiVRn OpenXR streaming server";
+        After = [ "network.target" ];
+      };
+      Service = {
+        ExecStart = "${pkgs.wivrn}/bin/wivrn-server";
+        LimitRTPRIO = 95;
+        Nice = -10;
+        Restart = "on-failure";
+      };
+      Install.WantedBy = [ "default.target" ];
+    };
+
+    xdg.configFile."openvr/openvrpaths.vrpath" = lib.mkIf cfg.vr.enable {
+      text = ''
+        {
+          "config" :
+          [
+            "~/.local/share/Steam/config"
+          ],
+          "external_drivers" : null,
+          "jsonid" : "vrpathreg",
+          "log" :
+          [
+            "~/.local/share/Steam/logs"
+          ],
+          "runtime" :
+          [
+            "${pkgs.opencomposite}/lib/opencomposite"
+          ],
+          "version" : 1
+        }
+      '';
+    };
   };
 }

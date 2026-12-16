@@ -148,6 +148,7 @@ modules/home/
 | `kdeconnect.enable` | KDE Connect |
 | `gnomeKeyring.enable` | GNOME Keyring |
 | `vr.enable` | VR サポート (OpenComposite) |
+| `vr.wivrn.enable` | WiVRn と ADB。サーバーと同じ版の GitHub 版 WiVRn を Quest に入れて接続する（Blender は Vulkan バックエンドで起動）。 |
 | `kopia.enable` | Kopia リポジトリサーバー (ユーザーサービス) |
 
 #### Kopia リポジトリサーバー (`dot.home.kopia`)

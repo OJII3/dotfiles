@@ -157,6 +157,7 @@
 
     vr = {
       enable = lib.mkEnableOption "VR support (OpenComposite)";
+      wivrn.enable = lib.mkEnableOption "WiVRn OpenXR streaming for Quest";
     };
 
     # Blender build manager
