@@ -39,24 +39,26 @@ in
       Install.WantedBy = [ "default.target" ];
     };
 
-    xdg.configFile."openvr/openvrpaths.vrpath".text = lib.mkIf cfg.vr.enable ''
-      {
-        "config" :
-        [
-          "~/.local/share/Steam/config"
-        ],
-        "external_drivers" : null,
-        "jsonid" : "vrpathreg",
-        "log" :
-        [
-          "~/.local/share/Steam/logs"
-        ],
-        "runtime" :
-        [
-          "${pkgs.opencomposite}/lib/opencomposite"
-        ],
-        "version" : 1
-      }
-    '';
+    xdg.configFile."openvr/openvrpaths.vrpath" = lib.mkIf cfg.vr.enable {
+      text = ''
+        {
+          "config" :
+          [
+            "~/.local/share/Steam/config"
+          ],
+          "external_drivers" : null,
+          "jsonid" : "vrpathreg",
+          "log" :
+          [
+            "~/.local/share/Steam/logs"
+          ],
+          "runtime" :
+          [
+            "${pkgs.opencomposite}/lib/opencomposite"
+          ],
+          "version" : 1
+        }
+      '';
+    };
   };
 }
