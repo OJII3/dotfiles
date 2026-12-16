@@ -35,7 +35,10 @@ in
         bit-depth = 8;
         encoder = {
           encoder = "vaapi";
-          codec = "h264";
+          codec = "h265";
+          options = {
+            rc_mode = "CBR";
+          };
         };
       };
     };
@@ -47,6 +50,7 @@ in
       };
       Service = {
         ExecStart = "${pkgs.wivrn}/bin/wivrn-server";
+        LimitRTPRIO = 95;
         Nice = -10;
         Restart = "on-failure";
       };
