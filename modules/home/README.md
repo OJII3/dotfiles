@@ -147,7 +147,7 @@ modules/home/
 | `kdewallet.enable` | KDE wallet 統合 |
 | `kdeconnect.enable` | KDE Connect |
 | `gnomeKeyring.enable` | GNOME Keyring |
-| `vr.enable` | VR サポート (OpenComposite) |
+| `vr.enable` | VR サポート (WiVRn/OpenXR for Quest, OpenComposite for OpenVR) |
 | `kopia.enable` | Kopia リポジトリサーバー (ユーザーサービス) |
 
 #### Kopia リポジトリサーバー (`dot.home.kopia`)
