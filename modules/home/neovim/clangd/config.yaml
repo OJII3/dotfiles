@@ -1,7 +1,0 @@
----
-If:
-  PathMatch: .*\.cpp
-CompileFlags:
-  Add:
-    - -Wall
-  Compiler: g++

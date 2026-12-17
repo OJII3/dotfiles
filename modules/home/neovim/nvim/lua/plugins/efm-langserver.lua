@@ -9,8 +9,6 @@ return {
 		-- local languages = require("efmls-configs.defaults").languages()
 		local actionlint = require("efmls-configs.linters.actionlint")
 		local stylua = require("efmls-configs.formatters.stylua")
-		local clang_format = require("efmls-configs.formatters.clang_format")
-		local clang_tidy = require("efmls-configs.linters.clang_tidy")
 		local latexindent = require("efmls-configs.formatters.latexindent")
 		local cmake_lint = require("efmls-configs.linters.cmake_lint")
 		local shellcheck = require("efmls-configs.linters.shellcheck")
@@ -71,9 +69,7 @@ return {
 			},
 			filetypes = {
 				"astro",
-				"c",
 				"cmake",
-				"cpp",
 				"cs",
 				"css",
 				"haskell",
@@ -96,9 +92,7 @@ return {
 				rootMarkers = { ".git/" },
 				languages = {
 					astro = { biome, prettier },
-					c = { clang_format, clang_tidy },
 					cmake = { cmake_lint, cmake_format },
-					cpp = { clang_format, clang_tidy },
 					css = { prettier },
 					haskell = { formulu },
 					javascript = { prettier, oxlint },

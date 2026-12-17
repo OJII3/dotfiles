@@ -7,8 +7,6 @@
 }:
 let
   cfg = config.dot.home;
-  clangdir =
-    if pkgs.stdenv.hostPlatform.isDarwin then "Library/Preferences/clangd" else ".config/clangd";
 in
 {
   config = lib.mkIf cfg.neovim.enable {
@@ -85,9 +83,6 @@ in
     home.file.".skk/SKK-JISYO.propernoun".source =
       "${pkgs.skkDictionaries.propernoun}/share/skk/SKK-JISYO.propernoun";
 
-    home.file.".clang-tidy".source = ./.clang-tidy;
-    home.file.".clang-format".source = ./.clang-format;
     home.file.".config/yamllint/config".source = ./yamllint/config;
-    home.file."${clangdir}/config.yaml".source = ./clangd/config.yaml;
   };
 }

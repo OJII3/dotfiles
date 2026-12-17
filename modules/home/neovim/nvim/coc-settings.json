@@ -14,12 +14,6 @@
   "css.validate": false,
   "scss.validate": true,
   "astro.language-server.ls-path": "astro-ls",
-  "clangd.arguments": [
-    "--suggest-missing-includes",
-    "--enable-config",
-    "--header-insertion=iwyu",
-    "--clang-tidy"
-  ],
   "python.formatting.provider": "black",
   "python.sortImports.path": "isort",
   "python.sortImports.args": ["--profile", "black"],
