@@ -98,10 +98,8 @@ let
         baseDir = "skills/${name}";
       })
       [
-        "make-moonbit-c-bindings"
         "moonbit-agent-guide"
         "moonbit-c-binding"
-        "moonbit-extract-spec-test"
         "moonbit-orientation"
         "moonbit-proof"
         "moonbit-refactoring"
