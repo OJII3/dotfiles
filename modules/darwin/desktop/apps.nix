@@ -23,6 +23,7 @@ in
       "opencode-desktop"
       "parsec" # no hash
       "raycast"
+      "rex-app"
       "scroll-reverser" # broken nixpkgs package, but works with homebrew
       "steam"
       "unity-hub"
