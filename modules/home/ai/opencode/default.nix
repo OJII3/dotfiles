@@ -50,13 +50,5 @@ in
       source = ./agents;
       recursive = true;
     };
-    home.file.".config/opencode/skills/japanese-document-writing" = {
-      source = ../skills/japanese-document-writing;
-      recursive = true;
-    };
-    home.file.".config/opencode/skills/prune-comments-and-docs" = {
-      source = ../skills/prune-comments-and-docs;
-      recursive = true;
-    };
   };
 }

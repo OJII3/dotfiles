@@ -44,23 +44,22 @@ description: <スキルの説明>
 <スキルの本文>
 ```
 
-### 4. Git に追加
+### 4. 有効にするエージェントを指定
+
+スキルを有効にするエージェントのフォルダにある `skills.nix` (例: `modules/home/ai/codex/skills.nix`) のリストへ `<skill-name>` を追加します。エージェントごとにリストは独立しているため、使いたいエージェントすべてに追加する必要があります。
+
+### 5. Git に追加
 
 ```bash
 cd ~/src/github.com/OJII3/dotfiles
-git add modules/home/ai/skills/<skill-name>
+git add modules/home/ai/skills/<skill-name> modules/home/ai/<agent>/skills.nix
 ```
 
-### 5. home-manager switch の実行
+### 6. home-manager switch の実行
 
-ホスト名を取得して home-manager switch を実行します：
+dotfiles リポジトリ直下の `AGENTS.md` にある Home Manager 手順に従って実行します。agent 実行中は `t3code.service` の再起動でセッションが切断されるため、前面シェルから直接実行しません。
 
-```bash
-cd ~/src/github.com/OJII3/dotfiles
-home-manager switch --flake .#ojii3@$(hostname)
-```
-
-### 6. 確認
+### 7. 確認
 
 スキルが正しく追加されたことを確認します：
 
@@ -86,10 +85,11 @@ mkdir -p ~/src/github.com/OJII3/dotfiles/modules/home/ai/skills/code-review
 
 # 2. SKILL.md を作成 (Write ツールを使用)
 
-# 3. Git に追加
-cd ~/src/github.com/OJII3/dotfiles
-git add modules/home/ai/skills/code-review
+# 3. 各エージェントの skills.nix のリストに "code-review" を追加
 
-# 4. home-manager switch
-home-manager switch --flake .#ojii3@$(hostname)
+# 4. Git に追加
+cd ~/src/github.com/OJII3/dotfiles
+git add modules/home/ai/skills/code-review modules/home/ai/<agent>/skills.nix
+
+# 5. AGENTS.md の手順で home-manager switch
 ```
