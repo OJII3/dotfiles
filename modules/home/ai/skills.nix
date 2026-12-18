@@ -1,13 +1,10 @@
 # Agent Skills のリンク管理
 #
 # 「skills/<name>/SKILL.md」形式で発見されるスキルを、有効化されたツールの
-# スキルディレクトリへ symlink する汎用エンジン。
+# スキルディレクトリへ symlink する。
 #
-# - enable 連動: cfg.enable と cfg.<tool>.enable が true のツールにのみリンクする。
-# - 出し分け: 各スキルは tools = [ ... ] で対象ツールを限定できる(既定は全ツール)。
-#
-# 注: opencode は skills/ 機構ではなく独自のプラグイン機構を持つため、
-#     skillDirs には含めない。
+# 有効化は tools ごとの enabledSkills に明示的に列挙したものだけ。
+# 自動で全ツールへ配る既定値は持たない。
 {
   inputs,
   lib,
@@ -21,9 +18,9 @@ let
     attrNames
     listToAttrs
     filter
-    elem
-    mkMerge
+    concatMap
     optionals
+    mkMerge
     ;
 
   # ツール → スキル配置ディレクトリ
@@ -32,6 +29,136 @@ let
     codex = ".codex/skills";
     agy = ".gemini/config/skills";
     pi = ".pi/agent/skills";
+    opencode = ".config/opencode/skills";
+  };
+
+  # 各エージェントで有効にするスキルの完全なリスト。
+  # ここに無いスキルは、定義や ./skills/<name> が存在しても配置されない。
+  enabledSkills = {
+    claude = [
+      "agent-browser"
+      "empirical-prompt-tuning"
+      "japanese-document-writing"
+      "latex-to-typst"
+      "missing-tools"
+      "nix-module-options"
+      "prune-comments-and-docs"
+      "security-audit"
+      "self-add-skill"
+      "stack-diagram"
+      "using-flake-parts"
+      "pdf"
+      "webapp-testing"
+      "frontend-design"
+      "mcp-builder"
+      "pptx"
+      "docx"
+      "doc-coauthoring"
+      "xlsx"
+      "moonbit-agent-guide"
+      "moonbit-c-binding"
+      "moonbit-orientation"
+      "moonbit-proof"
+      "moonbit-refactoring"
+      "moonbit-spec-test-development"
+      "ocaml2moonbit-migration"
+      "remotion-best-practices"
+    ];
+
+    codex = [
+      "agent-browser"
+      "empirical-prompt-tuning"
+      "japanese-document-writing"
+      "latex-to-typst"
+      "missing-tools"
+      "nix-module-options"
+      "prune-comments-and-docs"
+      "security-audit"
+      "self-add-skill"
+      "stack-diagram"
+      "using-flake-parts"
+      "pdf"
+      "webapp-testing"
+      "frontend-design"
+      "mcp-builder"
+      "pptx"
+      "docx"
+      "doc-coauthoring"
+      "xlsx"
+      "moonbit-agent-guide"
+      "moonbit-c-binding"
+      "moonbit-orientation"
+      "moonbit-proof"
+      "moonbit-refactoring"
+      "moonbit-spec-test-development"
+      "ocaml2moonbit-migration"
+      "remotion-best-practices"
+    ];
+
+    agy = [
+      "agent-browser"
+      "empirical-prompt-tuning"
+      "japanese-document-writing"
+      "latex-to-typst"
+      "missing-tools"
+      "nix-module-options"
+      "prune-comments-and-docs"
+      "security-audit"
+      "self-add-skill"
+      "stack-diagram"
+      "using-flake-parts"
+      "pdf"
+      "webapp-testing"
+      "frontend-design"
+      "mcp-builder"
+      "pptx"
+      "docx"
+      "doc-coauthoring"
+      "xlsx"
+      "moonbit-agent-guide"
+      "moonbit-c-binding"
+      "moonbit-orientation"
+      "moonbit-proof"
+      "moonbit-refactoring"
+      "moonbit-spec-test-development"
+      "ocaml2moonbit-migration"
+      "remotion-best-practices"
+    ];
+
+    pi = [
+      "agent-browser"
+      "empirical-prompt-tuning"
+      "japanese-document-writing"
+      "latex-to-typst"
+      "missing-tools"
+      "nix-module-options"
+      "prune-comments-and-docs"
+      "security-audit"
+      "self-add-skill"
+      "stack-diagram"
+      "using-flake-parts"
+      "pdf"
+      "webapp-testing"
+      "frontend-design"
+      "mcp-builder"
+      "pptx"
+      "docx"
+      "doc-coauthoring"
+      "xlsx"
+      "moonbit-agent-guide"
+      "moonbit-c-binding"
+      "moonbit-orientation"
+      "moonbit-proof"
+      "moonbit-refactoring"
+      "moonbit-spec-test-development"
+      "ocaml2moonbit-migration"
+      "remotion-best-practices"
+    ];
+
+    opencode = [
+      "japanese-document-writing"
+      "prune-comments-and-docs"
+    ];
   };
 
   # ディレクトリ直下のサブディレクトリ名一覧
@@ -43,7 +170,6 @@ let
     map (name: {
       inherit name;
       src = localSkillsDir + "/${name}";
-      tools = attrNames skillDirs;
     }) (subdirsOf localSkillsDir)
   );
 
@@ -128,37 +254,44 @@ let
     }
   ];
 
-  # 一時的に無効化するスキル。定義は残したままリンクを作らない。
-  # 再有効化はここから名前を消す。
-  disabledSkills = [
-    "agentlens-tracing-instrument"
-    "wandb-autoresearch"
-    "wandb-eval-tables"
-    "wandb-primary"
-    "weave-instrument"
-  ];
+  allSkills = localSkills ++ remoteSkills;
+  skillByName = listToAttrs (
+    map (skill: {
+      name = skill.name;
+      value = skill;
+    }) allSkills
+  );
 
-  allSkills = filter (skill: !(elem skill.name disabledSkills)) (localSkills ++ remoteSkills);
-
-  # スキル → 実ソースパス / 対象ツール
+  # スキル → 実ソースパス
   skillSource = skill: if skill ? baseDir then "${skill.src}/${skill.baseDir}" else "${skill.src}";
-  skillTools = skill: skill.tools or (attrNames skillDirs);
 
   # 指定ツールのスキルディレクトリへのリンク群
   linksFor =
     tool:
     listToAttrs (
-      map (skill: {
-        name = "${skillDirs.${tool}}/${skill.name}";
+      map (name: {
+        name = "${skillDirs.${tool}}/${name}";
         value = {
-          source = skillSource skill;
+          source = skillSource skillByName.${name};
           recursive = true;
         };
-      }) (filter (skill: elem tool (skillTools skill)) allSkills)
+      }) enabledSkills.${tool}
     );
 
   enabledTools = filter (tool: cfg.enable && cfg.${tool}.enable) (attrNames skillDirs);
+  listedSkills = concatMap (tool: enabledSkills.${tool} or [ ]) (attrNames skillDirs);
 in
 {
+  assertions = [
+    {
+      assertion = lib.all (tool: enabledSkills ? ${tool}) (attrNames skillDirs);
+      message = "dot.home.ai: enabledSkills にすべての skillDirs のツール分のリストを定義してください";
+    }
+    {
+      assertion = lib.all (name: builtins.hasAttr name skillByName) listedSkills;
+      message = "dot.home.ai: enabledSkills に未定義のスキル名が含まれています";
+    }
+  ];
+
   home.file = mkMerge (map linksFor enabledTools);
 }
