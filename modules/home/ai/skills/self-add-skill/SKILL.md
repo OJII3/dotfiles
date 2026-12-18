@@ -57,12 +57,7 @@ git add modules/home/ai/skills/<skill-name> modules/home/ai/<agent>/skills.nix
 
 ### 6. home-manager switch の実行
 
-ホスト名を取得して home-manager switch を実行します：
-
-```bash
-cd ~/src/github.com/OJII3/dotfiles
-home-manager switch --flake .#ojii3@$(hostname)
-```
+dotfiles リポジトリ直下の `AGENTS.md` にある Home Manager 手順に従って実行します。agent 実行中は `t3code.service` の再起動でセッションが切断されるため、前面シェルから直接実行しません。
 
 ### 7. 確認
 
@@ -96,6 +91,5 @@ mkdir -p ~/src/github.com/OJII3/dotfiles/modules/home/ai/skills/code-review
 cd ~/src/github.com/OJII3/dotfiles
 git add modules/home/ai/skills/code-review modules/home/ai/<agent>/skills.nix
 
-# 5. home-manager switch
-home-manager switch --flake .#ojii3@$(hostname)
+# 5. AGENTS.md の手順で home-manager switch
 ```
