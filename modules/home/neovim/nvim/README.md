@@ -4,7 +4,6 @@
 
 - Neovim
 - Node.js
-- Deno
 - SKK Dictionary
 - ripgrep
 - fzf
