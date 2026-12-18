@@ -1,22 +1,12 @@
 return {
-	"vim-skk/skkeleton",
-	dependencies = {
-		{ "vim-denops/denops.vim" },
-	},
+	"kat0h/skkeleton.nvim",
 	config = function()
-		vim.cmd([[
-      function! s:skkeleton_init() abort
-        call skkeleton#config({
-          \ 'globalDictionaries': [
-            \ '~/.skk/SKK-JISYO.L',
-            \ ],
-          \ })
-      endfunction
-      augroup skkeleton-initialize-pre
-        autocmd!
-        autocmd User skkeleton-initialize-pre call s:skkeleton_init()
-      augroup END
-      ]])
+		require("skkeleton").setup({
+			globalDictionaries = {
+				"~/.skk/SKK-JISYO.L",
+			},
+			indicator = false,
+		})
 	end,
 	keys = {
 		{

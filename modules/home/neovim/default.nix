@@ -23,7 +23,6 @@ in
       extraPackages = with pkgs; [
         # utilities or installation tools -----------------
         imagemagick
-        deno
         gnumake
         cmake
         python3

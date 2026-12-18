@@ -5,7 +5,6 @@ local lsp_names = {
 	"cmake",
 	"cssls",
 	"cssls",
-	"denols",
 	"docker_compose_language_service",
 	"dockerls",
 	"eslint",
@@ -45,30 +44,6 @@ for _, server_name in ipairs(lsp_names) do
 				callback(root_dir)
 			end
 		end
-	elseif server_name == "denols" then
-		opts.root_dir = function(_, callback)
-			local root_dir = vim.fs.root(0, {
-				"deno.json",
-				"deno.jsonc",
-				"deps.ts",
-			})
-			if root_dir then
-				callback(root_dir)
-			end
-		end
-		opts.init_options = {
-			lint = true,
-			unstable = true,
-			suggest = {
-				imports = {
-					hosts = {
-						["https://deno.land"] = true,
-						["https://cdn.nest.land"] = true,
-						["https://crux.land"] = true,
-					},
-				},
-			},
-		}
 	elseif server_name == "stylelint_lsp" then
 		opts.filetypes = { "css", "scss", "less", "sass" } -- exclude javascript and typescript
 	elseif server_name == "jsonls" then
