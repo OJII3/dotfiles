@@ -2,9 +2,6 @@
 #
 # 「skills/<name>/SKILL.md」形式で発見されるスキルを、有効化されたツールの
 # スキルディレクトリへ symlink する。
-#
-# 有効化は各エージェントフォルダの skills.nix に明示的に列挙したものだけ。
-# 自動で全ツールへ配る既定値は持たない。
 {
   inputs,
   lib,
@@ -32,8 +29,6 @@ let
     opencode = ".config/opencode/skills";
   };
 
-  # 各エージェントフォルダの skills.nix に有効スキルの完全なリストを置く。
-  # ここに無いスキルは、定義や ./skills/<name> が存在しても配置されない。
   enabledSkills = lib.genAttrs (attrNames skillDirs) (tool: import (./. + "/${tool}/skills.nix"));
 
   # ディレクトリ直下のサブディレクトリ名一覧
@@ -137,7 +132,6 @@ let
     }) allSkills
   );
 
-  # スキル → 実ソースパス
   skillSource = skill: if skill ? baseDir then "${skill.src}/${skill.baseDir}" else "${skill.src}";
 
   # 指定ツールのスキルディレクトリへのリンク群
