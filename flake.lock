@@ -3,11 +3,11 @@
     "anthropics-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1794838967,
-        "narHash": "sha256-Gr9LatjawHHK9uKpoclWoiDHZ0NTpP3/4Pmeatl8p/Q=",
+        "lastModified": 1796405336,
+        "narHash": "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=",
         "owner": "anthropics",
         "repo": "skills",
-        "rev": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+        "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
         "type": "github"
       },
       "original": {
@@ -931,11 +931,11 @@
     "moonbit-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1794986497,
-        "narHash": "sha256-tmgRzm0YaW+RUvaswBj68z+eZ8HlxY2M8yTyf4jGC84=",
+        "lastModified": 1797487664,
+        "narHash": "sha256-Vs+nzl0NXewgcGwwQq8Lk6RZPqpGFCyYiTYDNYn9e3I=",
         "owner": "moonbitlang",
         "repo": "skills",
-        "rev": "cc5435cb236fb92b144ccd46773adfe5502a42c6",
+        "rev": "964304f806ba0892f2df26bfa41259e1e8116ce4",
         "type": "github"
       },
       "original": {
