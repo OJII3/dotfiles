@@ -3,7 +3,7 @@
 # 「skills/<name>/SKILL.md」形式で発見されるスキルを、有効化されたツールの
 # スキルディレクトリへ symlink する。
 #
-# 有効化は tools ごとの enabledSkills に明示的に列挙したものだけ。
+# 有効化は各エージェントフォルダの skills.nix に明示的に列挙したものだけ。
 # 自動で全ツールへ配る既定値は持たない。
 {
   inputs,
@@ -32,134 +32,9 @@ let
     opencode = ".config/opencode/skills";
   };
 
-  # 各エージェントで有効にするスキルの完全なリスト。
+  # 各エージェントフォルダの skills.nix に有効スキルの完全なリストを置く。
   # ここに無いスキルは、定義や ./skills/<name> が存在しても配置されない。
-  enabledSkills = {
-    claude = [
-      "agent-browser"
-      "empirical-prompt-tuning"
-      "japanese-document-writing"
-      "latex-to-typst"
-      "missing-tools"
-      "nix-module-options"
-      "prune-comments-and-docs"
-      "security-audit"
-      "self-add-skill"
-      "stack-diagram"
-      "using-flake-parts"
-      "pdf"
-      "webapp-testing"
-      "frontend-design"
-      "mcp-builder"
-      "pptx"
-      "docx"
-      "doc-coauthoring"
-      "xlsx"
-      "moonbit-agent-guide"
-      "moonbit-c-binding"
-      "moonbit-orientation"
-      "moonbit-proof"
-      "moonbit-refactoring"
-      "moonbit-spec-test-development"
-      "ocaml2moonbit-migration"
-      "remotion-best-practices"
-    ];
-
-    codex = [
-      "agent-browser"
-      "empirical-prompt-tuning"
-      "japanese-document-writing"
-      "latex-to-typst"
-      "missing-tools"
-      "nix-module-options"
-      "prune-comments-and-docs"
-      "security-audit"
-      "self-add-skill"
-      "stack-diagram"
-      "using-flake-parts"
-      "pdf"
-      "webapp-testing"
-      "frontend-design"
-      "mcp-builder"
-      "pptx"
-      "docx"
-      "doc-coauthoring"
-      "xlsx"
-      "moonbit-agent-guide"
-      "moonbit-c-binding"
-      "moonbit-orientation"
-      "moonbit-proof"
-      "moonbit-refactoring"
-      "moonbit-spec-test-development"
-      "ocaml2moonbit-migration"
-      "remotion-best-practices"
-    ];
-
-    agy = [
-      "agent-browser"
-      "empirical-prompt-tuning"
-      "japanese-document-writing"
-      "latex-to-typst"
-      "missing-tools"
-      "nix-module-options"
-      "prune-comments-and-docs"
-      "security-audit"
-      "self-add-skill"
-      "stack-diagram"
-      "using-flake-parts"
-      "pdf"
-      "webapp-testing"
-      "frontend-design"
-      "mcp-builder"
-      "pptx"
-      "docx"
-      "doc-coauthoring"
-      "xlsx"
-      "moonbit-agent-guide"
-      "moonbit-c-binding"
-      "moonbit-orientation"
-      "moonbit-proof"
-      "moonbit-refactoring"
-      "moonbit-spec-test-development"
-      "ocaml2moonbit-migration"
-      "remotion-best-practices"
-    ];
-
-    pi = [
-      "agent-browser"
-      "empirical-prompt-tuning"
-      "japanese-document-writing"
-      "latex-to-typst"
-      "missing-tools"
-      "nix-module-options"
-      "prune-comments-and-docs"
-      "security-audit"
-      "self-add-skill"
-      "stack-diagram"
-      "using-flake-parts"
-      "pdf"
-      "webapp-testing"
-      "frontend-design"
-      "mcp-builder"
-      "pptx"
-      "docx"
-      "doc-coauthoring"
-      "xlsx"
-      "moonbit-agent-guide"
-      "moonbit-c-binding"
-      "moonbit-orientation"
-      "moonbit-proof"
-      "moonbit-refactoring"
-      "moonbit-spec-test-development"
-      "ocaml2moonbit-migration"
-      "remotion-best-practices"
-    ];
-
-    opencode = [
-      "japanese-document-writing"
-      "prune-comments-and-docs"
-    ];
-  };
+  enabledSkills = lib.genAttrs (attrNames skillDirs) (tool: import (./. + "/${tool}/skills.nix"));
 
   # ディレクトリ直下のサブディレクトリ名一覧
   subdirsOf = dir: attrNames (filterAttrs (_: type: type == "directory") (builtins.readDir dir));
@@ -284,12 +159,8 @@ in
 {
   assertions = [
     {
-      assertion = lib.all (tool: enabledSkills ? ${tool}) (attrNames skillDirs);
-      message = "dot.home.ai: enabledSkills にすべての skillDirs のツール分のリストを定義してください";
-    }
-    {
       assertion = lib.all (name: builtins.hasAttr name skillByName) listedSkills;
-      message = "dot.home.ai: enabledSkills に未定義のスキル名が含まれています";
+      message = "dot.home.ai: エージェントの skills.nix に未定義のスキル名が含まれています";
     }
   ];
 

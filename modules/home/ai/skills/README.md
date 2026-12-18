@@ -8,7 +8,7 @@ Home Manager で各 AI ツールのスキルディレクトリに配置する Ag
 
 - **内蔵スキル**: このディレクトリ配下の `*/SKILL.md` を自動検出して登録する。
 - **リモートスキル**: `skills.nix` の `remoteSkills` に flake input / `fetchFromGitHub` で定義する。
-- **エージェント別の有効化**: `skills.nix` の `enabledSkills.<tool>` に有効にするスキルを明示的に列挙する。ここに無いスキルは登録されていても配置されない。ツール間で共有する既定値は無い。
+- **エージェント別の有効化**: 各エージェントフォルダの `skills.nix` (例: `codex/skills.nix`) に有効にするスキルを明示的に列挙する。ここに無いスキルは登録されていても配置されない。ツール間で共有する既定値は無い。
 - **enable 連動**: `dot.home.ai.<tool>.enable` が有効なツールにのみリンクする。
 - **対象ツール**: `claude` / `codex` / `agy` / `pi` / `opencode`。
 
