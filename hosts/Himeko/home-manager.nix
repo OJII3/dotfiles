@@ -37,6 +37,7 @@
       codex.enable = true;
       agy.enable = true;
       opencode.enable = true;
+      pi.enable = true;
       t3code = {
         enable = true;
         backgroundService = {

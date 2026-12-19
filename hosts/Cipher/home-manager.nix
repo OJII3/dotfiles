@@ -51,18 +51,19 @@
       codex.enable = true;
       agy.enable = true;
       opencode.enable = true;
-      orca = {
-        enable = false;
-        backgroundService = {
-          enable = true;
-          pairingAddress = "ws://100.96.0.14:6768";
-        };
-      };
+      pi.enable = true;
       dsh.enable = false;
       t3code = {
         enable = true;
         backgroundService = {
           enable = true;
+        };
+      };
+      orca = {
+        enable = false;
+        backgroundService = {
+          enable = true;
+          pairingAddress = "ws://100.96.0.14:6768";
         };
       };
     };

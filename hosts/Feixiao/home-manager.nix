@@ -46,20 +46,21 @@
 
     ai = {
       enable = true;
-      claude.enable = true;
+      claude.enable = false;
       codex.enable = true;
       chatgpt.enable = true;
       agy.enable = true;
       opencode.enable = true;
-      orca = {
-        enable = false;
+      pi.enable = true;
+      dsh.enable = false;
+      t3code = {
+        enable = true;
         backgroundService = {
           enable = true;
         };
       };
-      dsh.enable = false;
-      t3code = {
-        enable = true;
+      orca = {
+        enable = false;
         backgroundService = {
           enable = true;
         };
