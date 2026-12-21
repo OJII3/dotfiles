@@ -10,7 +10,20 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-  t3code = inputs.llm-agents-nix.packages.${system}.t3code;
+  t3codeBase = inputs.llm-agents-nix.packages.${system}.t3code;
+  # FIREWORKS_API_KEY は nix store に残さず、起動時に sops の復号済みファイルから読む。
+  t3codeWithSecrets = pkgs.symlinkJoin {
+    name = "t3code-with-secrets";
+    paths = [ t3codeBase ];
+    inherit (t3codeBase) meta version passthru;
+    preferLocalBuild = true;
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/t3 \
+        --run 'export FIREWORKS_API_KEY="$(<${config.sops.secrets.fireworks_api_key.path})"'
+    '';
+  };
+  t3code = if config.dot.home.sops.enable then t3codeWithSecrets else t3codeBase;
   t3codeDesktop = inputs.llm-agents-nix.packages.${system}.t3code-desktop;
   serviceHome = "${config.home.homeDirectory}/.t3-service";
 in
