@@ -1,0 +1,6 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "packages": [
+    "npm:@langfuse/pi-observability-plugin@0.1.2"
+  ]
+}
