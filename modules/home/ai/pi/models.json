@@ -1,6 +1,22 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
+    // Fireworks Nexus (Nexus Auto)。API キーは `pi auth login fireworks --api-key` か FIREWORKS_API_KEY で設定する。
+    "fireworks": {
+      "models": [
+        {
+          "id": "auto",
+          "name": "Nexus Auto",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1048575,
+          "maxTokens": 131072,
+          "compat": {
+            "sendSessionAffinityHeaders": true
+          }
+        }
+      ]
+    },
     // 別ホストの GPU 機で llama.cpp が待ち受ける。Cloudflare WARP 経由でのみ到達できる。
     "strata": {
       "name": "Strata (WARP)",
