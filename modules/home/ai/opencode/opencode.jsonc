@@ -3,8 +3,7 @@
   "autoupdate": false,
   "lsp": true,
   "plugins": [
-    // Langfuse の Ingestion が使用量上限超過で 403 になるため無効化中。再有効化するときはこの行を戻す。
-    // "@langfuse/opencode-observability-plugin@0.7.0"
+    "@langfuse/opencode-observability-plugin@0.7.0"
   ],
   "providers": {
     // Fireworks Nexus。API キーは FIREWORKS_API_KEY で設定する。
