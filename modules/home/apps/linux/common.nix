@@ -1,4 +1,5 @@
 {
+  inputs,
   config,
   lib,
   pkgs,
@@ -31,6 +32,7 @@ in
         xdg-utils
         # voicevox
         pkgs.blender
+        inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.solidcraft
         pkgs-stable.parsec-bin
       ]
       # PureRef は x86_64-linux のみ配布されている
