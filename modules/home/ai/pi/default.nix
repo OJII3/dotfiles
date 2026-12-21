@@ -38,7 +38,14 @@ in
       temporarySettings="$(mktemp "''${settingsPath}.tmp.XXXXXX")"
       trap 'rm -f "$temporarySettings"' EXIT
       if [[ -f "$settingsPath" ]]; then
-        ${pkgs.jq}/bin/jq --slurpfile seed ${./settings.json} '. * $seed[0]' "$settingsPath" > "$temporarySettings"
+        ${pkgs.jq}/bin/jq --slurpfile seed ${./settings.json} '
+          (.packages // []) as $existingPackages
+          | . * $seed[0]
+          | .packages = (
+              ($existingPackages + ($seed[0].packages // []))
+              | reduce .[] as $package ([]; if index($package) then . else . + [$package] end)
+            )
+        ' "$settingsPath" > "$temporarySettings"
       else
         cp ${./settings.json} "$temporarySettings"
       fi
