@@ -6,8 +6,65 @@
     // Langfuse の Ingestion が使用量上限超過で 403 になるため無効化中。再有効化するときはこの行を戻す。
     // "@langfuse/opencode-observability-plugin@0.7.0"
   ],
-  // 別ホストの GPU 機で llama.cpp が待ち受ける。Cloudflare WARP 経由でのみ到達できる。
   "providers": {
+    // Fireworks Nexus。API キーは FIREWORKS_API_KEY で設定する。
+    "fireworks-ai": {
+      "name": "Fireworks Nexus",
+      "env": ["FIREWORKS_API_KEY"],
+      "models": {
+        "auto": {
+          "name": "Nexus Auto",
+          "limit": {
+            "context": 1048575,
+            "output": 131072,
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+            },
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content",
+          },
+        },
+        "accounts/fireworks/models/deepseek-v4p1-flash-1214": {
+          "name": "DeepSeek V4.1 Flash 1214",
+          "family": "deepseek-flash",
+          "releaseDate": "2026-12-14",
+          "limit": {
+            "context": 1048576,
+            "output": 384000,
+          },
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "temperature": true,
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+              "effort": ["low", "high", "max"],
+            },
+          },
+          "compatibility": {
+            "reasoningField": "reasoning_content",
+          },
+          "cost": {
+            "input": 0.15,
+            "output": 0.6,
+            "cache": {
+              "read": 0.003,
+            },
+          },
+        },
+      },
+    },
+    // 別ホストの GPU 機で llama.cpp が待ち受ける。Cloudflare WARP 経由でのみ到達できる。
     "strata": {
       "name": "Strata (WARP)",
       "package": "@opencode/ai/providers/openai-compatible",
