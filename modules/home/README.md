@@ -144,6 +144,8 @@ modules/home/
 | `sops.enable` | Sops シークレット管理 |
 | `bitwarden.enable` | Bitwarden パスワードマネージャー |
 | `network.enable` | ネットワークユーティリティ |
+| `cloudflared.enable` | Cloudflare Tunnel ユーザーサービス |
+| `cloudflared.tokenFile` | Cloudflare Tunnel トークンファイル (sops-nix の復号済みパスなど) |
 | `kdewallet.enable` | KDE wallet 統合 |
 | `kdeconnect.enable` | KDE Connect |
 | `gnomeKeyring.enable` | GNOME Keyring |
@@ -220,6 +222,12 @@ Home Manager の systemd ユーザーサービスとして動かす。データ�
 | `orca.backgroundService.port` | ランタイムの待ち受けポート (default `6768`) |
 | `orca.backgroundService.pairingAddress` | ペアリングリンクに書き込むクライアント向けエンドポイント |
 | `agy.enable` | Antigravity |
+| `dsh.enable` | dsh coding agent |
+| `dsh.backgroundService.enable` | dsh Web UI を systemd ユーザーサービスとして実行 |
+| `dsh.backgroundService.host` | dsh Web UI の待ち受けアドレス (default `127.0.0.1`) |
+| `dsh.backgroundService.port` | dsh Web UI の待ち受けポート (default `3080`) |
+| `dsh.backgroundService.publicUrl` | ブラウザ向けの公開 URL (`--public-url`) |
+| `dsh.backgroundService.trustedHosts` | 追加で許可する Host (`--trusted-host`) |
 | `t3code.enable` | T3 Code CLI and desktop app |
 | `t3code.backgroundService.enable` | T3 Code background service |
 | `t3code.backgroundService.host` | Background service bind address (default `0.0.0.0`) |
@@ -227,6 +235,10 @@ Home Manager の systemd ユーザーサービスとして動かす。データ�
 `orca.backgroundService.enable` は `orca serve` を Home Manager の systemd ユーザーサービスとして常駐させます。`bind` と `port` で待ち受け先を指定し、`pairingAddress` はペアリングリンクに載せるクライアント向けのアドレスです。Cipher では Cloudflare WARP インターフェースの `ws://100.96.0.14:6768` を設定します。`pairingAddress` が未指定の場合は Orca が既定の LAN アドレスを選びます。`backgroundService` を有効にすると、アクティベーション時に `ghq list --full-path` のリポジトリを Orca へ登録し、同じ処理を `orca-import-ghq` コマンドとして導入します。
 
 T3 Code は `llm-agents.nix` から CLI とデスクトップアプリを導入します。`t3code.backgroundService.enable` は macOS で LaunchAgent、Linux で systemd ユーザーサービスを作ります。サービスはデスクトップ内蔵サーバーと状態を共有しないよう `~/.t3-service` を使い、標準では `0.0.0.0:3773` で待ち受けます。Cipher では Cloudflare WARP インターフェースからの接続用に `3773/tcp` を許可します。サービス側の接続設定では `T3CODE_HOME="$HOME/.t3-service" t3 connect` を使ってください。起動サービスは Home Manager が管理するため、CLI 側のバックグラウンドサービス登録は選ばないでください。
+
+dsh は `llm-agents.nix` から CLI を導入します。`dsh.backgroundService.enable` は `dsh --profile web` を systemd ユーザーサービスとして常駐させ、標準では `127.0.0.1:3080` で待ち受けます。起動トークンを含む URL は `journalctl --user -u dsh` で確認してください。Cipher と Feixiao では Cloudflare Tunnel 経由で公開し、`dsh.backgroundService.publicUrl` と `dsh.backgroundService.trustedHosts` にそれぞれの公開ホスト名を設定します。
+
+`cloudflared.enable` は sops-nix のトークンファイルを使って Cloudflare Tunnel を systemd ユーザーサービスとして常駐させます。リモート管理トンネルの Public Hostname は Zero Trust ダッシュボードで `http://127.0.0.1:3080` に転送し、Access ポリシーで保護してください。トークンは `sops assets/secrets/secrets.json` で更新します。
 
 ### Darwin (`dot.home.darwin.*`)
 

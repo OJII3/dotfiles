@@ -29,6 +29,8 @@ in
       secrets.onshape_secret_key = { };
       secrets.langfuse_public_key = { };
       secrets.langfuse_secret_key = { };
+      secrets.cloudflare_tunnel_token_cipher = { };
+      secrets.cloudflare_tunnel_token_feixiao = { };
       secrets.kopia_repository_password = lib.mkIf config.dot.home.kopia.enable {
         sopsFile = ../../assets/secrets/kopia.yaml;
         format = "yaml";

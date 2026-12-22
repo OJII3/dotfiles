@@ -52,7 +52,14 @@
       agy.enable = true;
       opencode.enable = true;
       pi.enable = true;
-      dsh.enable = false;
+      dsh = {
+        enable = true;
+        backgroundService = {
+          enable = true;
+          publicUrl = "https://dsh-cipher.ojii3.dev/";
+          trustedHosts = [ "dsh-cipher.ojii3.dev" ];
+        };
+      };
       t3code = {
         enable = true;
         backgroundService = {
@@ -72,6 +79,10 @@
 
     # Other
     network.enable = true;
+    cloudflared = {
+      enable = true;
+      tokenFile = config.sops.secrets.cloudflare_tunnel_token_cipher.path;
+    };
     gnomeKeyring.enable = false;
     kdeconnect.enable = false;
   };
