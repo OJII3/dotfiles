@@ -30,6 +30,7 @@
     # Root-level modules
     ./blender-launcher.nix
     ./bitwarden.nix
+    ./cloudflared.nix
     ./direnv.nix
     ./git
     ./gnome-keyring.nix

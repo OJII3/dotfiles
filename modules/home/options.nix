@@ -143,6 +143,16 @@
       enable = lib.mkEnableOption "Network utilities";
     };
 
+    cloudflared = {
+      enable = lib.mkEnableOption "Cloudflare Tunnel user service";
+
+      tokenFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.path;
+        default = null;
+        description = "File containing the Cloudflare Tunnel token. Required when enabled.";
+      };
+    };
+
     kdewallet = {
       enable = lib.mkEnableOption "KDE wallet integration";
     };
