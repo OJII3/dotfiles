@@ -191,11 +191,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797984528,
-        "narHash": "sha256-gjo1lz24otfzjuOWeuj+GurwEzWTGIp3SoBOFFBf4uY=",
+        "lastModified": 1798009478,
+        "narHash": "sha256-IGdnwMw8Wtg8/7mZ3wcfCgoKJWcIpRszCjNgK1MdRuk=",
         "owner": "OJII3",
         "repo": "dsh",
-        "rev": "c1730c84fd2f23a3cd5c2ac558a13667b8869384",
+        "rev": "2450372e4a1a4f77e752e05c7bef95bda98f7355",
         "type": "github"
       },
       "original": {
