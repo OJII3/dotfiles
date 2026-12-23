@@ -23,7 +23,8 @@ let
     }:
     inputs.home-manager.lib.homeManagerConfiguration {
       pkgs = import inputs.nixpkgs {
-        inherit system overlays;
+        inherit system;
+        overlays = [ inputs.dsh.overlays.default ] ++ overlays;
         config = {
           allowUnfree = true;
           # fcitx5-gtk の gtk2-immodule.cache が gtk2 (broken 扱い) を参照するため、

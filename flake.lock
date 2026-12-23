@@ -184,6 +184,26 @@
         "type": "github"
       }
     },
+    "dsh": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797984528,
+        "narHash": "sha256-gjo1lz24otfzjuOWeuj+GurwEzWTGIp3SoBOFFBf4uY=",
+        "owner": "OJII3",
+        "repo": "dsh",
+        "rev": "c1730c84fd2f23a3cd5c2ac558a13667b8869384",
+        "type": "github"
+      },
+      "original": {
+        "owner": "OJII3",
+        "repo": "dsh",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -1617,6 +1637,7 @@
         "brew-api": "brew-api",
         "brew-nix": "brew-nix",
         "confetti": "confetti",
+        "dsh": "dsh",
         "home-manager": "home-manager",
         "hyprland": "hyprland",
         "hyprpolkitagent": "hyprpolkitagent",

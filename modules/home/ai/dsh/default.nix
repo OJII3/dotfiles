@@ -1,6 +1,5 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
@@ -8,7 +7,7 @@
 let
   cfg = config.dot.home.ai;
   service = cfg.dsh.backgroundService;
-  dsh = inputs.llm-agents-nix.packages.${pkgs.stdenv.hostPlatform.system}.dsh;
+  dsh = pkgs.dsh;
 in
 {
   config = lib.mkIf (cfg.enable && cfg.dsh.enable) {
