@@ -189,11 +189,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798029600,
-        "narHash": "sha256-OPQsnt2dSGfmEGvgAlFmU1xRugcmPqvuRuEST4+1GZA=",
+        "lastModified": 1798032719,
+        "narHash": "sha256-NQ5cJ8CcN98Cb3+sk1tvViqlb1uPlRgX+eUOGmQOHh4=",
         "owner": "OJII3",
         "repo": "dsh",
-        "rev": "436051928704c0d14baa722a268928b279a73c51",
+        "rev": "ad9be5cca0217a7882947e1a848c37f0dbcce594",
         "type": "github"
       },
       "original": {
