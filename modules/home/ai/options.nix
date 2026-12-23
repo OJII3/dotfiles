@@ -56,38 +56,6 @@
       enable = lib.mkEnableOption "Pi coding agent";
     };
 
-    dsh = {
-      enable = lib.mkEnableOption "dsh coding agent";
-
-      backgroundService = {
-        enable = lib.mkEnableOption "dsh web background service";
-
-        host = lib.mkOption {
-          type = lib.types.str;
-          default = "127.0.0.1";
-          description = "Address for the dsh web service to listen on.";
-        };
-
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = 3080;
-          description = "Port for the dsh web service to listen on.";
-        };
-
-        publicUrl = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Public HTTP(S) root advertised by the dsh web service.";
-        };
-
-        trustedHosts = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Additional browser-visible authorities accepted by the dsh web service.";
-        };
-      };
-    };
-
     t3code = {
       enable = lib.mkEnableOption "T3 Code coding agent";
 

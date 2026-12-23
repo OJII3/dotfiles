@@ -47,7 +47,6 @@
       agy.enable = true;
       codex.enable = true;
       chatgpt.enable = true;
-      dsh.enable = false;
       t3code = {
         enable = true;
         backgroundService = {

@@ -9,6 +9,15 @@
     ../../modules/home
   ];
 
+  programs.dsh.enable = true;
+
+  services.dsh = {
+    enable = true;
+    publicUrl = "https://dsh-cipher.ojii3.dev/";
+    trustedHosts = [ "dsh-cipher.ojii3.dev" ];
+    secretEnvironment.FIREWORKS_API_KEY = config.sops.secrets.fireworks_api_key.path;
+  };
+
   dot.home = {
     # Shell & Editor
     zsh.enable = true;
@@ -52,14 +61,6 @@
       agy.enable = true;
       opencode.enable = true;
       pi.enable = true;
-      dsh = {
-        enable = true;
-        backgroundService = {
-          enable = true;
-          publicUrl = "https://dsh-cipher.ojii3.dev/";
-          trustedHosts = [ "dsh-cipher.ojii3.dev" ];
-        };
-      };
       t3code = {
         enable = true;
         backgroundService = {

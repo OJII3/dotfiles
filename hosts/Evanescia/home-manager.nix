@@ -55,7 +55,6 @@
       opencode.enable = true;
       pi.enable = true;
       orca.enable = false;
-      dsh.enable = false;
       t3code = {
         enable = true;
         backgroundService = {

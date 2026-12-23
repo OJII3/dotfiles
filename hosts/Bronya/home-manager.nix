@@ -4,6 +4,8 @@
     ../../modules/home
   ];
 
+  programs.dsh.enable = true;
+
   dot.home = {
     # Shell & Editor
     zsh.enable = true;
@@ -51,7 +53,6 @@
       chatgpt.enable = true;
       agy.enable = true;
       opencode.enable = true;
-      dsh.enable = true;
       t3code = {
         enable = true;
         backgroundService = {

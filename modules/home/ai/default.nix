@@ -7,6 +7,7 @@
   pkgs,
   config,
   lib,
+  inputs,
   ...
 }:
 let
@@ -14,11 +15,11 @@ let
 in
 {
   imports = [
+    inputs.dsh.homeManagerModules.default
     ./agy
     ./chatgpt
     ./claude
     ./codex
-    ./dsh
     ./herdr
     ./onshape-mcp.nix
     ./opencode
