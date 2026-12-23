@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 {
   imports = [
     ../../modules/home
@@ -7,6 +7,15 @@
   nixpkgs.config = {
     allowUnfree = true;
     nvidia.acceptLicense = true;
+  };
+
+  programs.dsh.enable = true;
+
+  services.dsh = {
+    enable = true;
+    publicUrl = "https://dsh-march7th.ojii3.dev/";
+    trustedHosts = [ "dsh-march7th.ojii3.dev" ];
+    secretEnvironment.FIREWORKS_API_KEY = config.sops.secrets.fireworks_api_key.path;
   };
 
   dot.home = {
@@ -71,6 +80,10 @@
     # Other
     bitwarden.enable = true;
     network.enable = true;
+    cloudflared = {
+      enable = true;
+      tokenFile = config.sops.secrets.cloudflare_tunnel_token_march7th.path;
+    };
     obsidian.enable = true;
   };
 
