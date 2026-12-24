@@ -189,11 +189,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798073963,
-        "narHash": "sha256-j+o1aT+tOfr2LMmRZ8XXFNEX8ghXRGw4bsEDyVUaNbs=",
+        "lastModified": 1798120109,
+        "narHash": "sha256-sttMgV9vJ3qiFd5RddNLCLzwmVkQtst8yLlxuGXrp6c=",
         "owner": "OJII3",
         "repo": "dsh",
-        "rev": "37086334529ea004804d75aa6e951738bfb8a2c3",
+        "rev": "c6d3247039af3ff3dca492614ef8332ce20fd371",
         "type": "github"
       },
       "original": {
@@ -912,11 +912,11 @@
         "systems": "systems_3"
       },
       "locked": {
-        "lastModified": 1798072381,
-        "narHash": "sha256-nRIACWDZ4uKwHn8fP9WDjPA+4YJAFL+RMGzT7FJrUJE=",
+        "lastModified": 1798116058,
+        "narHash": "sha256-yU2xlJ2rlwHY1erG2Qbt0iKq0lv/TW9/jiAvmA0sEvw=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "5da84e6e1c832bb8075327690dbc8e84383e9db4",
+        "rev": "ba4eb6dca862e9fb2bbf1aaeaa28289cdee6dbaa",
         "type": "github"
       },
       "original": {
