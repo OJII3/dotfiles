@@ -25,7 +25,7 @@ modules/home/
 ├── ai/
 │   ├── default.nix
 │   ├── options.nix
-│   └── */           # claude, codex, chatgpt, opencode, orca, antigravity, t3code
+│   └── */           # claude, codex, dsh, chatgpt, opencode, orca, antigravity, t3code
 ├── dev/
 │   ├── default.nix
 │   ├── options.nix
@@ -230,7 +230,7 @@ Home Manager の systemd ユーザーサービスとして動かす。データ�
 
 T3 Code は `llm-agents.nix` から CLI とデスクトップアプリを導入します。`t3code.backgroundService.enable` は macOS で LaunchAgent、Linux で systemd ユーザーサービスを作ります。サービスはデスクトップ内蔵サーバーと状態を共有しないよう `~/.t3-service` を使い、標準では `0.0.0.0:3773` で待ち受けます。Cipher では Cloudflare WARP インターフェースからの接続用に `3773/tcp` を許可します。サービス側の接続設定では `T3CODE_HOME="$HOME/.t3-service" t3 connect` を使ってください。起動サービスは Home Manager が管理するため、CLI 側のバックグラウンドサービス登録は選ばないでください。
 
-dsh は `OJII3/dsh` の home-manager モジュールを利用し、`programs.dsh.enable` で CLI を、`services.dsh.enable` で `dsh --profile web` を systemd ユーザーサービスとして常駐させます。標準では `127.0.0.1:3080` で待ち受け、起動トークンを含む URL は `journalctl --user -u dsh` で確認してください。Cipher、Feixiao、March7th では Cloudflare Tunnel 経由で公開し、`services.dsh.publicUrl` と `services.dsh.trustedHosts` にそれぞれの公開ホスト名を設定します。`services.dsh.secretEnvironment` には sops の secret ファイルを渡せ、例えば `services.dsh.secretEnvironment.FIREWORKS_API_KEY = config.sops.secrets.fireworks_api_key.path;` とするとサービス起動時に `FIREWORKS_API_KEY` が環境変数として読み込まれます。
+dsh は `OJII3/dsh` の home-manager モジュールを利用し、`programs.dsh.enable` で CLI を、`services.dsh.enable` で `dsh --profile web` を systemd ユーザーサービスとして常駐させます。標準では `127.0.0.1:3080` で待ち受け、起動トークンを含む URL は `journalctl --user -u dsh` で確認してください。Cipher、Feixiao、March7th では Cloudflare Tunnel 経由で公開し、`services.dsh.publicUrl` と `services.dsh.trustedHosts` にそれぞれの公開ホスト名を設定します。`services.dsh.secretEnvironment` には sops の secret ファイルを渡せ、例えば `services.dsh.secretEnvironment.FIREWORKS_API_KEY = config.sops.secrets.fireworks_api_key.path;` とするとサービス起動時に `FIREWORKS_API_KEY` が環境変数として読み込まれます。`programs.dsh.enable` が有効な場合、`modules/home/ai/dsh/AGENTS.md` をユーザー共通の指示として `~/.dsh/AGENTS.md` に配置します。
 
 `cloudflared.enable` は sops-nix のトークンファイルを使って Cloudflare Tunnel を systemd ユーザーサービスとして常駐させます。リモート管理トンネルの Public Hostname は Zero Trust ダッシュボードで `http://127.0.0.1:3080` に転送し、Access ポリシーで保護してください。トークンは `sops assets/secrets/secrets.json` で更新します。
 

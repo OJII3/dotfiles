@@ -20,6 +20,7 @@ in
     ./chatgpt
     ./claude
     ./codex
+    ./dsh
     ./herdr
     ./onshape-mcp.nix
     ./opencode
