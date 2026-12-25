@@ -50,6 +50,10 @@
 
     agy = {
       enable = lib.mkEnableOption "Antigravity AI assistant";
+
+      remoteControl = {
+        enable = lib.mkEnableOption "Antigravity Remote Control daemon";
+      };
     };
 
     pi = {

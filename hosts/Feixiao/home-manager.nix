@@ -59,6 +59,7 @@
       codex.enable = true;
       chatgpt.enable = true;
       agy.enable = true;
+      agy.remoteControl.enable = true;
       opencode.enable = true;
       pi.enable = true;
       t3code = {
