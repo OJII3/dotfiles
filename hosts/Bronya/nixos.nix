@@ -57,6 +57,9 @@
 
   # ===== Host-specific configuration =====
 
+  # Remote Control daemon 等のユーザーサービスをログインセッションから独立させる。
+  users.users.ojii3.linger = true;
+
   # Kernel
   boot.kernelPackages = pkgs.linuxKernel.packages.linux_zen;
 

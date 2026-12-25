@@ -31,5 +31,8 @@
   wsl.enable = true;
   wsl.defaultUser = "ojii3";
 
+  # Remote Control daemon 等のユーザーサービスをログインセッションから独立させる。
+  users.users.ojii3.linger = true;
+
   system.stateVersion = "25.05";
 }

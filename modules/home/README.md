@@ -222,6 +222,7 @@ Home Manager の systemd ユーザーサービスとして動かす。データ�
 | `orca.backgroundService.port` | ランタイムの待ち受けポート (default `6768`) |
 | `orca.backgroundService.pairingAddress` | ペアリングリンクに書き込むクライアント向けエンドポイント |
 | `agy.enable` | Antigravity |
+| `agy.remoteControl.enable` | Antigravity Remote Control daemon |
 | `t3code.enable` | T3 Code CLI and desktop app |
 | `t3code.backgroundService.enable` | T3 Code background service |
 | `t3code.backgroundService.host` | Background service bind address (default `0.0.0.0`) |
@@ -229,6 +230,8 @@ Home Manager の systemd ユーザーサービスとして動かす。データ�
 `orca.backgroundService.enable` は `orca serve` を Home Manager の systemd ユーザーサービスとして常駐させます。`bind` と `port` で待ち受け先を指定し、`pairingAddress` はペアリングリンクに載せるクライアント向けのアドレスです。Cipher では Cloudflare WARP インターフェースの `ws://100.96.0.14:6768` を設定します。`pairingAddress` が未指定の場合は Orca が既定の LAN アドレスを選びます。`backgroundService` を有効にすると、アクティベーション時に `ghq list --full-path` のリポジトリを Orca へ登録し、同じ処理を `orca-import-ghq` コマンドとして導入します。
 
 T3 Code は `llm-agents.nix` から CLI とデスクトップアプリを導入します。`t3code.backgroundService.enable` は macOS で LaunchAgent、Linux で systemd ユーザーサービスを作ります。サービスはデスクトップ内蔵サーバーと状態を共有しないよう `~/.t3-service` を使い、標準では `0.0.0.0:3773` で待ち受けます。Cipher では Cloudflare WARP インターフェースからの接続用に `3773/tcp` を許可します。サービス側の接続設定では `T3CODE_HOME="$HOME/.t3-service" t3 connect` を使ってください。起動サービスは Home Manager が管理するため、CLI 側のバックグラウンドサービス登録は選ばないでください。
+
+`agy.remoteControl.enable` は `agy remote-control serve` を macOS で LaunchAgent、Linux で systemd ユーザーサービスとして常駐させます。各ホストで初回サインインが必要です（`agy login` 等）。認証トークンは agy 自身が管理し、ファイルまたは macOS Keychain に保存されるため sops では管理しません。agy を更新した後はサービスを再起動して反映します（Linux: `systemctl --user restart antigravity-cli-daemon`、macOS: `launchctl kickstart -k gui/$(id -u)/com.google.antigravity-cli-daemon`）。ログは Linux では `journalctl --user -u antigravity-cli-daemon`、macOS では `~/Library/Logs/antigravity-cli-daemon.log` と `~/Library/Logs/antigravity-cli-daemon-error.log` で確認できます。起動サービスは Home Manager が管理するため、自前の unit を生成する `agy remote-control start`/`stop` は使わないでください。Remote Control daemon は shared local CLI server も兼ねるため `agy server stop`/`restart` も避けます。ログインセッションから独立させる linger は NixOS 管理ホスト（Aglaea, Bronya, Cyrene, Cipher）で `users.users.ojii3.linger = true` を設定済みです。Ubuntu などの generic Linux ホスト（Evanescia, Feixiao, March7th）では `sudo loginctl enable-linger ojii3` を一度実行してください。
 
 dsh は `OJII3/dsh` の home-manager モジュールを利用し、`programs.dsh.enable` で CLI を、`services.dsh.enable` で `dsh --profile web` を systemd ユーザーサービスとして常駐させます。標準では `127.0.0.1:3080` で待ち受け、起動トークンを含む URL は `journalctl --user -u dsh` で確認してください。Cipher、Feixiao、March7th では Cloudflare Tunnel 経由で公開し、`services.dsh.publicUrl` と `services.dsh.trustedHosts` にそれぞれの公開ホスト名を設定します。`services.dsh.secretEnvironment` には sops の secret ファイルを渡せ、例えば `services.dsh.secretEnvironment.FIREWORKS_API_KEY = config.sops.secrets.fireworks_api_key.path;` とするとサービス起動時に `FIREWORKS_API_KEY` が環境変数として読み込まれます。`programs.dsh.enable` が有効な場合、`modules/home/ai/dsh/AGENTS.md` をユーザー共通の指示として `~/.dsh/AGENTS.md` に配置します。
 

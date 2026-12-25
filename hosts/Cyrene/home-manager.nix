@@ -49,6 +49,7 @@
       claude.enable = true;
       # codex.enable = true;
       agy.enable = true;
+      agy.remoteControl.enable = true;
       opencode.enable = true;
     };
 
