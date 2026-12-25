@@ -65,7 +65,7 @@ in
     launchd.agents.antigravity-cli-daemon = lib.mkIf (cfg.agy.remoteControl.enable && isDarwin) {
       enable = true;
       config = {
-        Label = "com.ojii3.antigravity-cli-daemon";
+        Label = "com.google.antigravity-cli-daemon";
         ProgramArguments = [
           "${agy}/bin/agy"
           "remote-control"
@@ -74,7 +74,9 @@ in
         EnvironmentVariables.AGY_CLI_DISABLE_AUTO_UPDATE = "true";
         WorkingDirectory = config.home.homeDirectory;
         RunAtLoad = true;
-        KeepAlive = true;
+        KeepAlive = {
+          SuccessfulExit = false;
+        };
         ProcessType = "Background";
         StandardOutPath = "${config.home.homeDirectory}/Library/Logs/antigravity-cli-daemon.log";
         StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/antigravity-cli-daemon-error.log";
