@@ -7,7 +7,7 @@
     ];
     extra-substituters = [
       "https://cache.numtide.com"
-      "https://attic-march7th.ojii3.dev/dsh"
+      "https://nix-cache.ojii3.dev"
     ];
     extra-trusted-public-keys = [
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
