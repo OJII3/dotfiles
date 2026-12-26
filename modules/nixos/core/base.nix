@@ -26,7 +26,7 @@ in
         ];
         extra-substituters = [
           "https://ros.cachix.org"
-          "https://attic-march7th.ojii3.dev/dsh"
+          "https://nix-cache.ojii3.dev"
         ];
         extra-trusted-public-keys = [
           "ros.cachix.org-1:dSyZxI8geDCJrwgvCOHDoAfOm5sV1wCPjBkKL+38Rvo="
