@@ -2,6 +2,8 @@
 
 Use the `subagent` tool to protect the main context. Delegate exploration, implementation, and review to subagents, and keep raw search results, file contents, and logs out of the main context.
 
+- 他者のリポジトリには変更を加えない。上流への貢献は、ユーザーが明示的に開始した別タスクとしてのみ扱う。
+
 ## Development Workflow
 
 1. **Investigate and analyze** with a subagent.
