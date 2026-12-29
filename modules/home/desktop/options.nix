@@ -9,6 +9,10 @@
       enable = lib.mkEnableOption "Hyprland compositor configuration";
     };
 
+    shojiwm = {
+      enable = lib.mkEnableOption "ShojiWM compositor and shoji-bar-4";
+    };
+
     waybar = {
       enable = lib.mkEnableOption "Waybar status bar";
     };

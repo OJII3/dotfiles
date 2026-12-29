@@ -177,6 +177,7 @@ Home Manager の systemd ユーザーサービスとして動かす。データ�
 |-----------|------|
 | `enable` | デスクトップ環境 (ベース) |
 | `hyprland.enable` | Hyprland コンポジター |
+| `shojiwm.enable` | ShojiWM コンポジターと shoji-bar-4 (Linux) |
 | `gnome.enable` | GNOME デスクトップ |
 | `power.serverLike` | GNOME ユーザー設定で蓋閉じ動作とアイドル時スリープを無効化。NixOS 側でも `dot.desktop.power.serverLike` を有効化 |
 | `waybar.enable` | Waybar ステータスバー |
