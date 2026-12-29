@@ -1,7 +1,28 @@
-{ config, ... }:
+{
+  config,
+  inputs,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ../../modules/home
+  ];
+
+  home.packages = [
+    inputs.shojiwm.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.shoji-bar-4.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # 既定の ShojiWM 設定が参照するコマンド
+    pkgs.kitty
+    pkgs.kdePackages.dolphin
+    pkgs.playerctl
+    pkgs.cliphist
+    pkgs.wl-clipboard
+    pkgs.grim
+    pkgs.slurp
+    pkgs.swappy
+    pkgs.qt6Packages.qt6ct
+    pkgs.bibata-cursors
   ];
 
   nixpkgs.config = {
@@ -95,8 +116,8 @@
       nvidia = {
         enable = true;
         # Must match the NVIDIA driver version installed on Ubuntu.
-        version = "595.99.02";
-        sha256 = "sha256-6HR3lYv3YwcFSTJL1a1slI66btIQ5EAFs+/4SUD24ew=";
+        version = "595.112.07";
+        sha256 = "sha256-Gjjs1Tii2mIypzMBhAY69Z6fyUbJCMylVb0HkJhIufA=";
       };
     };
   };

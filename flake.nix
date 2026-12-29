@@ -79,6 +79,14 @@
       url = "github:moonbit-community/moonbit-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    shojiwm = {
+      url = "github:bea4dev/ShojiWM";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    shoji-bar-4 = {
+      url = "github:bea4dev/shoji-bar-4";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
