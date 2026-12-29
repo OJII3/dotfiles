@@ -12,6 +12,17 @@
   home.packages = [
     inputs.shojiwm.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.shoji-bar-4.packages.${pkgs.stdenv.hostPlatform.system}.default
+    # 既定の ShojiWM 設定が参照するコマンド
+    pkgs.kitty
+    pkgs.kdePackages.dolphin
+    pkgs.playerctl
+    pkgs.cliphist
+    pkgs.wl-clipboard
+    pkgs.grim
+    pkgs.slurp
+    pkgs.swappy
+    pkgs.qt6Packages.qt6ct
+    pkgs.bibata-cursors
   ];
 
   nixpkgs.config = {
