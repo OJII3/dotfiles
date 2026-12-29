@@ -20,7 +20,6 @@ in
       "logi-options+"
       "moonlight"
       "obs"
-      "opencode-desktop"
       "parsec" # no hash
       "raycast"
       "scroll-reverser" # broken nixpkgs package, but works with homebrew
