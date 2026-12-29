@@ -18,6 +18,7 @@ in
     ./hyprland
     ./kanata
     ./options.nix
+    ./shojiwm
     ./swaync
     ./theme.nix
     ./uwsm
