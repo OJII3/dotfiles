@@ -1,7 +1,17 @@
-{ config, ... }:
+{
+  config,
+  inputs,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ../../modules/home
+  ];
+
+  home.packages = [
+    inputs.shojiwm.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.shoji-bar-4.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   nixpkgs.config = {

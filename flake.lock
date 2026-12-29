@@ -1673,6 +1673,8 @@
         "openlogi": "openlogi",
         "proxmox-nixos": "proxmox-nixos",
         "remotion-skills": "remotion-skills",
+        "shoji-bar-4": "shoji-bar-4",
+        "shojiwm": "shojiwm",
         "sops-nix": "sops-nix",
         "wandb-skills": "wandb-skills"
       }
@@ -1732,6 +1734,46 @@
       "original": {
         "owner": "andreymatin",
         "repo": "scss-reset",
+        "type": "github"
+      }
+    },
+    "shoji-bar-4": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798448385,
+        "narHash": "sha256-n8XhJfVjsLoTsD5ZOAdGc22mW0ixmpipi8ll5V9LxjQ=",
+        "owner": "bea4dev",
+        "repo": "shoji-bar-4",
+        "rev": "158cb87fc8f5ef12eefe4b5fdb01489e36796d87",
+        "type": "github"
+      },
+      "original": {
+        "owner": "bea4dev",
+        "repo": "shoji-bar-4",
+        "type": "github"
+      }
+    },
+    "shojiwm": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798533367,
+        "narHash": "sha256-+CI46bf5l8RAsUUo6vuOT3ckI25DoZRUVZrBzzIcEJc=",
+        "owner": "bea4dev",
+        "repo": "ShojiWM",
+        "rev": "c173eb1905131c0058a04e8d6a9ab3bf5837d61b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "bea4dev",
+        "repo": "ShojiWM",
         "type": "github"
       }
     },
