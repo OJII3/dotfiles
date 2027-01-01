@@ -7,7 +7,6 @@
   pkgs,
   config,
   lib,
-  inputs,
   ...
 }:
 let
@@ -15,7 +14,6 @@ let
 in
 {
   imports = [
-    inputs.dsh.homeManagerModules.default
     ./antigravity
     ./chatgpt
     ./claude
