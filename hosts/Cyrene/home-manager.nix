@@ -27,7 +27,7 @@
       enable = true;
       fcitx5.enable = true;
       theme.enable = true;
-      browser.vivaldi.enable = true;
+      vivaldi.enable = true;
     };
 
     # Terminal
@@ -48,8 +48,8 @@
       enable = true;
       claude.enable = true;
       # codex.enable = true;
-      agy.enable = true;
-      agy.remoteControl.enable = true;
+      antigravity.enable = true;
+      antigravity.remoteControl.enable = true;
       opencode.enable = true;
     };
 

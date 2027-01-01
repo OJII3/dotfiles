@@ -30,7 +30,7 @@
       fcitx5.enable = true;
       kanata.enable = true;
       theme.enable = true;
-      browser.vivaldi.enable = false;
+      vivaldi.enable = false;
     };
 
     # Terminal
@@ -51,8 +51,8 @@
       enable = true;
       codex.enable = true;
       chatgpt.enable = true;
-      agy.enable = true;
-      agy.remoteControl.enable = true;
+      antigravity.enable = true;
+      antigravity.remoteControl.enable = true;
       opencode.enable = true;
       t3code = {
         enable = true;

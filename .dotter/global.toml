@@ -1,9 +1,9 @@
 [helpers]
 
-[default]
+[windows]
 depends = []
 
-[default.files]
+[windows.files]
 "assets/images/honkai_everyone.png" = { target = "~/.assets/images/honkai_everyone.png", type = "symbolic" }
 "assets/images/silver_wolf.png" = { target = "~/.assets/images/silver_wolf.png", type = "symbolic" }
 
@@ -21,17 +21,17 @@ depends = []
 "modules/windows/wezterm/keybindings.lua" = "~/.config/wezterm/local/keybindings.lua"
 "modules/windows/wezterm/images.lua" = "~/.config/wezterm/local/images.lua"
 
-"modules/home/ai/agy/settings.json" = "~/.gemini/antigravity/settings.json"
+"modules/home/ai/antigravity/settings.json" = "~/.gemini/antigravity-cli/settings.json"
 
 "modules/home/ai/claude/settings.json" = "~/.claude/settings.json"
 "modules/home/ai/claude/CLAUDE.md" = "~/.claude/CLAUDE.md"
 "modules/home/ai/skills/empirical-prompt-tuning" = { target = "~/.claude/skills/empirical-prompt-tuning", type = "symbolic" }
 
-"modules/home/dev/vscode/keybindings.json" = "~/AppData/Roaming/Code/User/keybindings.json"
+"modules/windows/vscode/keybindings.json" = "~/AppData/Roaming/Code/User/keybindings.json"
 
 "modules/windows/corvusskk/config.xml" = "~/AppData/Roaming/CorvusSKK/config.xml"
 
-[default.variables]
+[windows.variables]
 
 [settings]
 default_target_type = "automatic"

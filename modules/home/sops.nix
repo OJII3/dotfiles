@@ -14,7 +14,7 @@ in
 
   config = lib.mkIf cfg.sops.enable {
     sops = {
-      defaultSopsFile = ../../assets/secrets/secrets.json;
+      defaultSopsFile = ../../secrets/secrets.json;
       defaultSopsFormat = "json";
       gnupg.home = "${config.home.homeDirectory}/.gnupg";
       gnupg.sshKeyPaths = [ ];
@@ -33,11 +33,11 @@ in
       secrets.cloudflare_tunnel_token_feixiao = { };
       secrets.cloudflare_tunnel_token_march7th = { };
       secrets.kopia_repository_password = lib.mkIf config.dot.home.kopia.enable {
-        sopsFile = ../../assets/secrets/kopia.yaml;
+        sopsFile = ../../secrets/kopia.yaml;
         format = "yaml";
       };
       secrets.kopia_server_control_password = lib.mkIf config.dot.home.kopia.enable {
-        sopsFile = ../../assets/secrets/kopia.yaml;
+        sopsFile = ../../secrets/kopia.yaml;
         format = "yaml";
       };
     };

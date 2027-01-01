@@ -57,10 +57,8 @@
       enable = lib.mkEnableOption "Desktop theme configuration";
     };
 
-    browser = {
-      vivaldi = {
-        enable = lib.mkEnableOption "Vivaldi browser";
-      };
+    vivaldi = {
+      enable = lib.mkEnableOption "Vivaldi browser";
     };
 
     aerospace = {

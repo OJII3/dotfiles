@@ -44,8 +44,8 @@
 
     ai = {
       enable = true;
-      agy.enable = true;
-      agy.remoteControl.enable = true;
+      antigravity.enable = true;
+      antigravity.remoteControl.enable = true;
       codex.enable = true;
       chatgpt.enable = true;
       t3code = {
@@ -61,7 +61,6 @@
       common.enable = true;
       linux = {
         common.enable = true;
-        gnome.enable = true;
       };
     };
 

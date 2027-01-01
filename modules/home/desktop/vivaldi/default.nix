@@ -21,7 +21,7 @@ let
   '';
 in
 {
-  config = lib.mkIf cfg.browser.vivaldi.enable {
+  config = lib.mkIf cfg.vivaldi.enable {
     home.packages = with pkgs; [ jq ];
 
     home.file.".config/vivaldi-dotfiles/vivaldi-settings.json".source = vivaldiSettingsFile;

@@ -48,7 +48,7 @@
       };
     };
 
-    agy = {
+    antigravity = {
       enable = lib.mkEnableOption "Antigravity AI assistant";
 
       remoteControl = {

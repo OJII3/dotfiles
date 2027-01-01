@@ -24,7 +24,7 @@ let
   skillDirs = {
     claude = ".claude/skills";
     codex = ".codex/skills";
-    agy = ".gemini/config/skills";
+    antigravity = ".gemini/config/skills";
     pi = ".pi/agent/skills";
     opencode = ".config/opencode/skills";
   };

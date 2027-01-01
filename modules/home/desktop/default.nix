@@ -11,10 +11,8 @@ in
 {
   imports = [
     ./anyrun
-    ./browser/vivaldi
     ./fcitx5
     ./gnome
-    ./hypr
     ./hyprland
     ./kanata
     ./options.nix
@@ -22,6 +20,7 @@ in
     ./swaync
     ./theme.nix
     ./uwsm
+    ./vivaldi
     ./waybar
     ./wlogout
     ./xremap

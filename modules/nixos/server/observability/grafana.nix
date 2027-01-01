@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.dot.server.observability;
 in
@@ -19,7 +24,14 @@ in
       provision.dashboards.settings.providers = [
         {
           name = "Codex";
-          options.path = ./dashboards/codex;
+          # dashboards/ には手動インポート専用の opencode.json もあるため、
+          # provisioning 対象の codex.json だけを置いたディレクトリを渡す。
+          options.path = pkgs.linkFarm "grafana-dashboards" [
+            {
+              name = "codex.json";
+              path = ./dashboards/codex.json;
+            }
+          ];
           disableDeletion = true;
           allowUiUpdates = false;
         }

@@ -18,7 +18,7 @@ modules/nixos/
 ├── desktop/
 │   ├── default.nix  # imports + base config
 │   ├── options.nix  # dot.desktop.* オプション定義
-│   └── gnome.nix hyprland.nix fonts.nix gaming.nix greetd.nix ...
+│   └── gnome.nix hyprland.nix fonts.nix gaming.nix greetd.nix vr.nix flatpak.nix sunshine.nix waydroid.nix android-dev.nix bitwarden.nix peripheral.nix power.nix virt-manager.nix touchpad-area-filter.nix touchpad-area-filter.py
 ├── hardware/default.nix    # dot.hardware.* (options + config)
 ├── networking/
 │   ├── default.nix options.nix cloudflared.nix snmpd.nix warp.nix
@@ -29,7 +29,10 @@ modules/nixos/
     ├── postgresql.nix zabbix.nix librenms.nix minecraft.nix
     └── observability/
         ├── default.nix options.nix
-        └── grafana.nix prometheus.nix loki.nix tempo.nix alloy.nix
+        ├── grafana.nix prometheus.nix loki.nix tempo.nix alloy.nix
+        └── dashboards/
+            ├── codex.json
+            └── opencode.json
 ```
 
 ## 使用可能なオプション
@@ -68,7 +71,7 @@ modules/nixos/
 | `waydroid.enable` | bool | `false` | Waydroid Android コンテナ |
 | `gaming.enable` | bool | `false` | ゲーミングサポート |
 | `gaming.steam.enable` | bool | `true` | Steam (gaming 有効時) |
-| `gaming.vr.enable` | bool | `false` | VR サポート (Monado) |
+| `vr.enable` | bool | `false` | VR サポート (Monado, Immersed, wayvr) |
 | `greetd.enable` | bool | `false` | greetd ログインマネージャー |
 | `greetd.greeter` | enum | `"tuigreet"` | `"autologin"` または `"tuigreet"` |
 | `greetd.user` | string | `"ojii3"` | ログインユーザー |
@@ -140,23 +143,21 @@ Grafana を入口に、3 系統のテレメトリを 1 ホスト(Cipher)へ集�
 | 経路 | 送信元 | 受け口 | 保存先 |
 |------|--------|--------|--------|
 | ログ | 各ユニットの journald | Alloy (`loki.source.journal`) | Loki |
-| トレース | opencode (OTLP HTTP) | Alloy (`otelcol.receiver.otlp` :4318) | Tempo |
-| ログ | opencode (OTLP HTTP) | Alloy (`otelcol.receiver.otlp` :4318) | Loki (ネイティブ OTLP) |
 | メトリクス | Codex CLI (OTLP HTTP) | Alloy (`otelcol.receiver.otlp` :4318) → Prometheus remote write | Prometheus |
 | トレース / ログ | Codex CLI (OTLP HTTP) | Alloy (`otelcol.receiver.otlp` :4318) | Tempo / Loki |
 | メトリクス | Claude Code (`OTEL_METRICS_EXPORTER=prometheus`) | Prometheus scrape :9464 | Prometheus |
 
-opencode は `experimental.openTelemetry` を有効にすると AI SDK のスパン
-(`ai.streamText` / `ai.toolCall` など)を出し、`OTEL_EXPORTER_OTLP_ENDPOINT` が
-設定されているときだけ OTLP でエクスポートする。送信側の設定は
-`dot.home.ai.opencode.otel.endpoint`(既定 `http://Cipher:4318`)。
+Codex CLI は `modules/home/ai/codex/config.toml` の `[otel]` で
+`http://Cipher:4318` へ OTLP を送信する。opencode は
+`modules/home/ai/opencode/default.nix` のラッパーで `OTEL_SDK_DISABLED=true` を
+設定し、内蔵 OTel を無効化している。
 
 LAN に開けるのは Grafana (3000) と OTLP (4317/4318) だけで、Loki (3100) /
 Tempo (3200) / Prometheus (9090) は localhost 限定。
 
 ##### ダッシュボード
 
-`observability/dashboards/codex/codex.json` は Grafana dashboard **25338-codex** の
+`observability/dashboards/codex.json` は Grafana dashboard **25338-codex** の
 ローカル版で、NixOS の Grafana provisioning により自動登録される。Azure Monitor の
 KQL クエリを PromQL に置き換え、データソースは `prometheus` / `loki` の固定 UID を使う。
 Codex CLI の OTLP metrics は Alloy の `otelcol.exporter.prometheus` で Prometheus に
@@ -171,9 +172,8 @@ provisioning 済みの uid (`tempo` / `loki`) を直接参照しているので�
 集計パネルは TraceQL のメトリクスクエリを使うため、Tempo 側で
 local-blocks プロセッサが必要(`tempo.nix` で設定済み)。
 
-Codex / opencode の送信先は共通で Cipher の Alloy OTLP HTTP endpoint
-(`http://Cipher:4318`)。Codex の設定は `modules/home/ai/codex/config.toml`、
-OpenCode の設定は `dot.home.ai.opencode.otel.endpoint` で管理する。
+Codex の送信先は Cipher の Alloy OTLP HTTP endpoint (`http://Cipher:4318`)。
+設定は `modules/home/ai/codex/config.toml` で管理する。
 
 ## 使用例
 
@@ -200,7 +200,8 @@ OpenCode の設定は `dot.home.ai.opencode.otel.endpoint` で管理する。
       enable = true;
       gnome.enable = true;
       fonts.enable = true;
-      gaming = { enable = true; vr.enable = true; };
+      gaming.enable = true;
+      vr.enable = true;
     };
 
     hardware = { gpu = "amd"; thinkpad.enable = true; };
@@ -210,7 +211,7 @@ OpenCode の設定は `dot.home.ai.opencode.otel.endpoint` で管理する。
 }
 ```
 
-### ラップトップ / Hyprland (Bronya, Lingsha)
+### ラップトップ / Hyprland (Bronya)
 
 `gnome.enable` は付けず、`greetd` でログインする(GDM と排他)。
 
@@ -242,7 +243,8 @@ sudo nixos-rebuild switch --flake .#Aglaea       # 適用
 ```
 
 ビルド対象の nixosConfigurations: **Aglaea / Bronya / Cipher / Cyrene(WSL)**
-(Welt・Lingsha は home-manager のみ)
+(Welt・Lingsha・Evanescia・Feixiao・March7th は home-manager のみ。
+Himeko は nix-darwin + home-manager、SilverWolf は nix-on-droid)
 
 ## メモ
 
