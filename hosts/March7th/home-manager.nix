@@ -99,8 +99,8 @@
       nvidia = {
         enable = true;
         # Must match the NVIDIA driver version installed on Ubuntu.
-        version = "595.112.07";
-        sha256 = "sha256-Gjjs1Tii2mIypzMBhAY69Z6fyUbJCMylVb0HkJhIufA=";
+        version = "595.112.13";
+        sha256 = "sha256-eGve3LL+5T3KxifNve6aJfysUMesfGYLI5gzTCXMgz8=";
       };
     };
   };
