@@ -28,7 +28,7 @@ description: home-manager 管理環境で新しいスキルを追加するため
 dotfiles リポジトリ内にスキルディレクトリを作成します：
 
 ```bash
-mkdir -p ~/src/github.com/OJII3/dotfiles/modules/home/ai/skills/<skill-name>
+mkdir -p ~/src/github.com/ojii3/dotfiles/modules/home/ai/skills/<skill-name>
 ```
 
 ### 3. SKILL.md の作成
@@ -51,7 +51,7 @@ description: <スキルの説明>
 ### 5. Git に追加
 
 ```bash
-cd ~/src/github.com/OJII3/dotfiles
+cd ~/src/github.com/ojii3/dotfiles
 git add modules/home/ai/skills/<skill-name> modules/home/ai/<agent>/skills.nix
 ```
 
@@ -81,14 +81,14 @@ ls -la ~/.codex/skills/<skill-name>
 
 ```bash
 # 1. ディレクトリ作成
-mkdir -p ~/src/github.com/OJII3/dotfiles/modules/home/ai/skills/code-review
+mkdir -p ~/src/github.com/ojii3/dotfiles/modules/home/ai/skills/code-review
 
 # 2. SKILL.md を作成 (Write ツールを使用)
 
 # 3. 各エージェントの skills.nix のリストに "code-review" を追加
 
 # 4. Git に追加
-cd ~/src/github.com/OJII3/dotfiles
+cd ~/src/github.com/ojii3/dotfiles
 git add modules/home/ai/skills/code-review modules/home/ai/<agent>/skills.nix
 
 # 5. AGENTS.md の手順で home-manager switch
