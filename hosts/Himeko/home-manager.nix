@@ -1,8 +1,15 @@
-{ ... }:
+{ config, ... }:
 {
   imports = [
     ../../modules/home
   ];
+
+  programs.dsh.enable = true;
+
+  services.dsh = {
+    enable = true;
+    secretEnvironment.FIREWORKS_API_KEY = config.sops.secrets.fireworks_api_key.path;
+  };
 
   dot.home = {
     # Shell & Editor

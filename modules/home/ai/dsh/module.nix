@@ -28,22 +28,22 @@ let
     host
   ]) service.trustedHosts;
 
+  secretScript = pkgs.writeShellScript "dsh-service" ''
+    set -eu
+    ${lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (name: path: ''
+        value="$(<${lib.escapeShellArg (toString path)})"
+        export ${name}="$value"
+      '') service.secretEnvironment
+    )}
+    exec ${lib.escapeShellArgs execArgs}
+  '';
+
   execStart =
-    if service.secretEnvironment == { } then
-      lib.escapeShellArgs execArgs
-    else
-      toString (
-        pkgs.writeShellScript "dsh-service" ''
-          set -eu
-          ${lib.concatStringsSep "\n" (
-            lib.mapAttrsToList (name: path: ''
-              value="$(<${lib.escapeShellArg (toString path)})"
-              export ${name}="$value"
-            '') service.secretEnvironment
-          )}
-          exec ${lib.escapeShellArgs execArgs}
-        ''
-      );
+    if service.secretEnvironment == { } then lib.escapeShellArgs execArgs else toString secretScript;
+
+  launchdProgramArguments =
+    if service.secretEnvironment == { } then execArgs else [ (toString secretScript) ];
 
   servicePath = lib.concatStringsSep ":" [
     "${config.home.profileDirectory}/bin"
@@ -161,6 +161,29 @@ in
         };
 
         Install.WantedBy = [ "default.target" ];
+      };
+    })
+
+    (lib.mkIf (service.enable && pkgs.stdenv.hostPlatform.isDarwin) {
+      launchd.agents.dsh = {
+        enable = true;
+        config = {
+          Label = "com.ojii3.dsh.service";
+          ProgramArguments = launchdProgramArguments;
+          EnvironmentVariables = {
+            SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+            PATH = servicePath;
+          }
+          // service.environment;
+          WorkingDirectory = service.workingDirectory;
+          RunAtLoad = true;
+          KeepAlive = {
+            SuccessfulExit = false;
+          };
+          ProcessType = "Background";
+          StandardOutPath = "${config.home.homeDirectory}/Library/Logs/dsh.log";
+          StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/dsh-error.log";
+        };
       };
     })
   ];
