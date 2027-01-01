@@ -102,12 +102,13 @@
       darwinSystems = [
         "aarch64-darwin"
       ];
+      hosts = import ./hosts inputs;
     in
     {
-      nixosConfigurations = (import ./hosts inputs).nixos;
-      homeConfigurations = (import ./hosts inputs).home-manager;
-      darwinConfigurations = (import ./hosts inputs).nix-darwin;
-      nixOnDroidConfigurations = (import ./hosts inputs).nix-on-droid;
+      nixosConfigurations = hosts.nixos;
+      homeConfigurations = hosts.home-manager;
+      darwinConfigurations = hosts.nix-darwin;
+      nixOnDroidConfigurations = hosts.nix-on-droid;
 
       formatter = lib.genAttrs systems (system: inputs.nixpkgs.legacyPackages.${system}.nixfmt-tree);
 

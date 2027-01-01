@@ -16,7 +16,7 @@ in
 {
   imports = [
     inputs.dsh.homeManagerModules.default
-    ./agy
+    ./antigravity
     ./chatgpt
     ./claude
     ./codex

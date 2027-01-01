@@ -1,5 +1,6 @@
 {
   imports = [
+    ./options.nix
     ./bambu-studio.nix
     ./common.nix
     ./darwin.nix

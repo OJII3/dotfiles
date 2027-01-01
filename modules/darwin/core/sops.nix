@@ -17,7 +17,7 @@ in
 
   config = lib.mkIf (cfg.enable && cfg.sops.enable) {
     sops = {
-      defaultSopsFile = ../../../assets/secrets/secrets.json;
+      defaultSopsFile = ../../../secrets/secrets.json;
       defaultSopsFormat = "json";
       gnupg.home = "/Users/${username}/.gnupg";
       gnupg.sshKeyPaths = [ ];

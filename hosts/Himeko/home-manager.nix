@@ -35,8 +35,8 @@
       enable = true;
       claude.enable = false;
       codex.enable = true;
-      agy.enable = true;
-      agy.remoteControl.enable = true;
+      antigravity.enable = true;
+      antigravity.remoteControl.enable = true;
       opencode.enable = true;
       pi.enable = true;
       t3code = {

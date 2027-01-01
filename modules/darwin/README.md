@@ -13,6 +13,7 @@ modules/darwin/
 │   ├── default.nix  # core モジュールのエントリ
 │   ├── options.nix  # dot.darwin.core.* オプション定義
 │   ├── base.nix     # 基本設定 (pathsToLink)
+│   ├── bitwarden.nix # Bitwarden パスワードマネージャー
 │   ├── fonts.nix    # フォント設定 (Homebrew casks)
 │   ├── homebrew.nix # Homebrew 共通設定 (enable, onActivation)
 │   ├── tools.nix    # CLI ツール (vim, git, gnumake, python)
@@ -30,7 +31,8 @@ modules/darwin/
 │   ├── base.nix     # 基本ネットワーク設定 (knownNetworkServices)
 │   ├── tailscale.nix  # Tailscale (MAS + shell alias)
 │   ├── openssh.nix  # OpenSSH サーバー
-│   └── cloudflared.nix # Cloudflared CLI のみ
+│   ├── cloudflared.nix # Cloudflared CLI のみ
+│   └── cloudflare-one.nix # Cloudflare One CLI
 ```
 
 ## 使用方法
@@ -44,6 +46,7 @@ modules/darwin/
   dot.darwin = {
     core = {
       enable = true;
+      bitwarden.enable = true;
       fonts.enable = true;
       sops.enable = true;
     };
@@ -58,6 +61,7 @@ modules/darwin/
       tailscale.enable = true;
       openssh.enable = true;
       cloudflared.enable = true;
+      cloudflareOne.enable = true;
     };
   };
 
@@ -72,6 +76,7 @@ modules/darwin/
 | オプション | 説明 |
 |-----------|------|
 | `enable` | core 設定全体の有効化 |
+| `bitwarden.enable` | Bitwarden パスワードマネージャー |
 | `fonts.enable` | Homebrew 経由のフォントインストール |
 | `sops.enable` | sops-nix シークレット管理 |
 
@@ -103,3 +108,4 @@ Hammerspoon に権限を付与する必要がある (追加のドライバやシ
 | `tailscale.enable` | Tailscale (MAS インストール + shell alias) |
 | `openssh.enable` | OpenSSH サーバー |
 | `cloudflared.enable` | Cloudflared CLI ツール |
+| `cloudflareOne.enable` | Cloudflare One CLI |

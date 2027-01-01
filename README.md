@@ -7,10 +7,12 @@ Declarative configuration management using the `dot.*` options namespace.
 
 ```
 modules/
-├── nixos/    # NixOS modules (dot.core, dot.desktop, dot.hardware, dot.networking, dot.server)
-├── darwin/   # nix-darwin modules (dot.darwin.core, dot.darwin.desktop, dot.darwin.networking)
-├── home/     # Home Manager modules (dot.home.*)
-└── windows/  # Windows setup scripts and dotter-managed files
+├── nixos/     # NixOS modules (dot.core, dot.desktop, dot.hardware, dot.networking, dot.server)
+├── darwin/    # nix-darwin modules (dot.darwin.core, dot.darwin.desktop, dot.darwin.networking)
+├── home/      # Home Manager modules (dot.home.*)
+├── packages/  # Shared package definitions
+├── shared/    # Modules shared by NixOS, nix-darwin, and Home Manager (Nix binary caches)
+└── windows/   # Windows setup scripts and dotter-managed files
 ```
 
 See each directory's README for details:
@@ -23,15 +25,16 @@ See each directory's README for details:
 
 | Host | Type | Configuration |
 |------|------|---------------|
-| **Aglaea** (decommitioned) | Laptop | NixOS + Home Manager |
-| **Bronya** (decommitioned) | Desktop | NixOS + Home Manager |
-| **Cipher** | Server | GMKTec G3 | NixOS + AdGuard Home |
+| **Aglaea** (decommissioned) | Laptop | NixOS + Home Manager |
+| **Bronya** (decommissioned) | Desktop | NixOS + Home Manager |
+| **Cipher** | Server (GMKTec G3) | NixOS + Home Manager (observability stack) |
 | **Cyrene** | WSL | NixOS-WSL + Home Manager |
 | **Evanescia** | Laptop | Ubuntu + Home Manager |
-| **Himeko** | MacBook | nix-darwin |
+| **Feixiao** | | Ubuntu + Home Manager |
+| **Himeko** | MacBook | nix-darwin + Home Manager |
 | **Lingsha** | Desktop | Ubuntu + Home Manager |
 | **March7th** | | Ubuntu + Home Manager |
-| **Welt** | Raspberry Pi 4B |  | Raspberry Pi OS + Home Manager |
+| **Welt** | Raspberry Pi 4B | Raspberry Pi OS + Home Manager |
 | **SilverWolf** | Android | nix-on-droid |
 
 ### State Versions
@@ -92,15 +95,15 @@ nix flake update nixpkgs
 
 ## Secrets Management (sops-nix)
 
-Secrets are encrypted with [sops-nix](https://github.com/Mic92/sops-nix) and stored in `assets/secrets/secrets.json`.
+Secrets are encrypted with [sops-nix](https://github.com/Mic92/sops-nix) and stored in `secrets/secrets.json`.
 
 ```bash
 # Edit secrets (decrypts in your editor)
-sops assets/secrets/secrets.json
+sops secrets/secrets.json
 
 # Encrypt a new file
 sops -e plaintext.json > encrypted.json
 
 # Decrypt to stdout
-sops -d assets/secrets/secrets.json
+sops -d secrets/secrets.json
 ```

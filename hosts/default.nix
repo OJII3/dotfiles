@@ -150,17 +150,17 @@ in
       overlays = [ ];
       modules = [ ./Bronya/home-manager.nix ];
     };
+    "ojii3@Cipher" = mkHomeManagerConfiguration {
+      system = "x86_64-linux";
+      username = "ojii3";
+      overlays = [ ];
+      modules = [ ./Cipher/home-manager.nix ];
+    };
     "ojii3@Cyrene" = mkHomeManagerConfiguration {
       system = "x86_64-linux";
       username = "ojii3";
       overlays = [ ];
       modules = [ ./Cyrene/home-manager.nix ];
-    };
-    "ojii3@Feixiao" = mkHomeManagerConfiguration {
-      system = "x86_64-linux";
-      username = "ojii3";
-      overlays = [ ];
-      modules = [ ./Feixiao/home-manager.nix ];
     };
     "ojii3@Evanescia" = mkHomeManagerConfiguration {
       system = "x86_64-linux";
@@ -168,23 +168,11 @@ in
       overlays = [ ];
       modules = [ ./Evanescia/home-manager.nix ];
     };
-    "ojii3@March7th" = mkHomeManagerConfiguration {
+    "ojii3@Feixiao" = mkHomeManagerConfiguration {
       system = "x86_64-linux";
       username = "ojii3";
       overlays = [ ];
-      modules = [ ./March7th/home-manager.nix ];
-    };
-    "ojii3@Lingsha" = mkHomeManagerConfiguration {
-      system = "x86_64-linux";
-      username = "ojii3";
-      overlays = [ ];
-      modules = [ ./Lingsha/home-manager.nix ];
-    };
-    "ojii3@Cipher" = mkHomeManagerConfiguration {
-      system = "x86_64-linux";
-      username = "ojii3";
-      overlays = [ ];
-      modules = [ ./Cipher/home-manager.nix ];
+      modules = [ ./Feixiao/home-manager.nix ];
     };
     "ojii3@Himeko" = mkHomeManagerConfiguration {
       system = "aarch64-darwin";
@@ -200,6 +188,18 @@ in
       modules = [
         ./Himeko/home-manager.nix
       ];
+    };
+    "ojii3@Lingsha" = mkHomeManagerConfiguration {
+      system = "x86_64-linux";
+      username = "ojii3";
+      overlays = [ ];
+      modules = [ ./Lingsha/home-manager.nix ];
+    };
+    "ojii3@March7th" = mkHomeManagerConfiguration {
+      system = "x86_64-linux";
+      username = "ojii3";
+      overlays = [ ];
+      modules = [ ./March7th/home-manager.nix ];
     };
     "ojii3@Welt" = mkHomeManagerConfiguration {
       system = "aarch64-linux";

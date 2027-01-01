@@ -50,7 +50,7 @@
           "mac"
         ];
         default = "tty";
-        description = "Pinentry package type: tty, qt, or gnome3";
+        description = "Pinentry package type: tty, qt, gnome3, or mac";
       };
     };
 
@@ -173,36 +173,6 @@
     # Blender build manager
     blenderLauncher = {
       enable = lib.mkEnableOption "Blender Launcher V2 build manager";
-    };
-
-    # Apps
-    apps = {
-      vicinae = {
-        enable = lib.mkEnableOption "Vicinae launcher";
-      };
-      bambuStudio = {
-        enable = lib.mkEnableOption "Bambu Studio";
-      };
-      # Cross-platform (macOS & Linux)
-      common = {
-        enable = lib.mkEnableOption "Common cross-platform apps (JetBrains Toolbox, Slack, etc.)";
-      };
-      # Linux-specific
-      linux = {
-        common = {
-          enable = lib.mkEnableOption "Common Linux desktop apps";
-        };
-        hyprland = {
-          enable = lib.mkEnableOption "Hyprland-specific apps";
-        };
-        gnome = {
-          enable = lib.mkEnableOption "GNOME-specific apps";
-        };
-      };
-      # macOS-specific apps
-      darwin = {
-        enable = lib.mkEnableOption "macOS-specific apps";
-      };
     };
   };
 }
