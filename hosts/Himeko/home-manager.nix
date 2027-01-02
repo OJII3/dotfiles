@@ -8,6 +8,8 @@
 
   services.dsh = {
     enable = true;
+    publicUrl = "https://dsh-himeko.ojii3.dev/";
+    trustedHosts = [ "dsh-himeko.ojii3.dev" ];
     secretEnvironment.FIREWORKS_API_KEY = config.sops.secrets.fireworks_api_key.path;
   };
 
@@ -64,6 +66,11 @@
     gaming.minecraft.enable = true;
 
     obsidian.enable = true;
+
+    cloudflared = {
+      enable = true;
+      tokenFile = config.sops.secrets.cloudflare_tunnel_token_himeko.path;
+    };
 
     desktop = {
       hammerspoon.enable = true;

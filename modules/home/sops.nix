@@ -32,6 +32,7 @@ in
       secrets.cloudflare_tunnel_token_cipher = { };
       secrets.cloudflare_tunnel_token_feixiao = { };
       secrets.cloudflare_tunnel_token_march7th = { };
+      secrets.cloudflare_tunnel_token_himeko = { };
       secrets.kopia_repository_password = lib.mkIf config.dot.home.kopia.enable {
         sopsFile = ../../secrets/kopia.yaml;
         format = "yaml";
