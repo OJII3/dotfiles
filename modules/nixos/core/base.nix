@@ -26,11 +26,9 @@ in
         ];
         extra-substituters = [
           "https://ros.cachix.org"
-          "https://nix-cache.ojii3.dev"
         ];
         extra-trusted-public-keys = [
           "ros.cachix.org-1:dSyZxI8geDCJrwgvCOHDoAfOm5sV1wCPjBkKL+38Rvo="
-          "dsh:jtVNNzZh0VZhkSoY8z5Ad6dIP7177dOwNWgc7HY8LDw="
         ];
         trusted-users = [
           "root"
