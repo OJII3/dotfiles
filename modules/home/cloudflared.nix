@@ -36,5 +36,27 @@ in
 
       Install.WantedBy = [ "default.target" ];
     };
+
+    launchd.agents.cloudflared = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+      enable = true;
+      config = {
+        Label = "com.ojii3.cloudflared.service";
+        ProgramArguments = [
+          "${pkgs.cloudflared}/bin/cloudflared"
+          "tunnel"
+          "--no-autoupdate"
+          "run"
+          "--token-file"
+          (toString cfg.cloudflared.tokenFile)
+        ];
+        RunAtLoad = true;
+        KeepAlive = {
+          SuccessfulExit = false;
+        };
+        ProcessType = "Background";
+        StandardOutPath = "${config.home.homeDirectory}/Library/Logs/cloudflared.log";
+        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/cloudflared-error.log";
+      };
+    };
   };
 }
